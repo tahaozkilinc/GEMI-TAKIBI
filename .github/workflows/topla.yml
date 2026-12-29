@@ -1,0 +1,58 @@
+name: Gemi takibi
+
+on:
+  # Duzenli calisma Supabase zamanlayicisindadir (supabase/zamanlayici.sql). Buradan yalnizca elle calisir.
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "test = veritabanina yazmadan baglanti testi, normal = kayit ve Excel raporu"
+        type: choice
+        options: [test, normal]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemi-takibi
+
+jobs:
+  calistir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # AIS verisi yalnizca sirket ici kullanilabilir; herkese acik depoda
+      # loglari ve raporlari herkes gorebilir.
+      - name: Depo ozel mi
+        if: github.event.repository.visibility == 'public'
+        run: |
+          echo "::error::Depo herkese acik. Once depoyu ozel yapin (KURULUM.txt, Adim 1)."
+          exit 1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Baglanti testi
+        if: inputs.mod == 'test'
+        env:
+          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'https://api.myshiptracking.com' }}
+          AIS_ANAHTARI: ${{ secrets.AIS_ANAHTARI }}
+        run: python toplayici.py --test
+      - name: Topla ve raporla
+        if: inputs.mod != 'test'
+        env:
+          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'https://api.myshiptracking.com' }}
+          AIS_ANAHTARI: ${{ secrets.AIS_ANAHTARI }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANAHTARI: ${{ secrets.SUPABASE_ANAHTARI }}
+        run: python toplayici.py
+      - name: Excel raporunu yukle
+        if: always() && inputs.mod != 'test' && github.event.repository.visibility != 'public'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gemi-raporu
+          path: rapor/*.xlsx
+          if-no-files-found: warn
+          retention-days: 30

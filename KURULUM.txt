@@ -1,0 +1,162 @@
+KARADENIZ GEMI TAKIBI - KULLANIM REHBERI
+========================================
+
+NASIL CALISIR
+-------------
+Sistem Supabase'de calisir; bilgisayarinizin veya GitHub'in acik olmasi
+gerekmez.
+
+  Zamanlayici    15 dakikada bir sira gelip gelmedigine bakar.
+  Toplayici      Sira geldiyse MyShipTracking'e sorar, kurallari uygular,
+                 sonucu veritabanina yazar (gemi-takibi islevi).
+  Sayfa          Claude'da ozel bir sayfadir. Veriyi sizin Supabase
+                 baglantinizla okur; ayri kullanici adi ve sifre yoktur.
+
+GitHub deposu yalnizca kodu saklar. Depoda anahtar ve gemi verisi yoktur.
+
+
+SIZIN YAPACAGINIZ TEK IS: MYSHIPTRACKING ANAHTARI
+-------------------------------------------------
+Gemiler konumlarini telsizle yayinlar (AIS). MyShipTracking bu yayinlari
+toplayip satar; anahtar, o hizmetin size verdigi abonelik sifresidir.
+
+  Deneme : ucretsiz, 2000 kredi, 10 gun, kisi basina bir kez
+  Ucret  : KDV haric ayda 90 EUR (50.000 kredi), 185 EUR (200.000 kredi)
+
+  1. api.myshiptracking.com adresinde ucretsiz deneme hesabi acin.
+  2. Hesabinizdaki API anahtarini kopyalayin.
+  3. Supabase > Edge Functions > Secrets bolumunde adi AIS_ANAHTARI olan
+     kaydin degerine yapistirin. Anahtari sohbete veya depoya yazmayin.
+
+En gec 15 dakika icinde ilk veriler sayfada gorunur. Deneme bitince ucretli
+plana gecerseniz anahtar degisirse ayni kaydi guncelleyin.
+
+
+NE SIKLIKTA GUNCELLENIR
+-----------------------
+  Deneme surumunde  Gunde bir. Gemi basina 1 kredilik basit sorgu kullanilir;
+                    bu yanitta varis ve draft yoktur. Amac, hangi limanlardan
+                    veri geldigini odeme yapmadan gormektir.
+  Ucretli planda    4 saatte bir, gemi basina 3 kredilik ayrintili sorgu.
+                    Kredi donem sonuna yetmeyecekse program kendiliginden
+                    seyreltir (en cok gunde bire iner).
+  Kredi biterse     Saatte bir yeniden dener; sayfada "kredi bitti" yazar.
+
+
+YUK LISTELERI (URUN VE TONAJ)
+-----------------------------
+AIS geminin yukunu bildirmez. Misir, aycicegi, soya bilgisi yalnizca
+acentalardan gelen line-up listelerinden eklenir. Listeyi (Excel veya CSV)
+Claude'a verin; gt_lineup tablosuna yazilir ve bir sonraki calismada gemilerle
+eslestirilir. Once IMO'ya, yoksa gemi adina bakilir. Eslesme kesin degilse
+"bilinmiyor" yazar. 45 gunden eski liste kullanilmaz.
+
+
+SAYFAYI KULLANMA
+----------------
+Ilk acilista Claude, sayfanin Supabase baglantinizi kullanmasina izin ister.
+"Simdi" bekleyen ve gelen gemileri, "Gecmis" liman ugrayislarini gosterir.
+"Excel'e aktar" ekrandaki suzulmus listeyi Excel'in actigi dosya olarak verir.
+
+Bekleme suresi, programin gemiyi ilk gordugu andan baslar. Ilk calismada
+hepsi "yeni" gorunur; gercek sure daha uzun olabilir. "Veri yok" yazan limanda
+gemi olmadigi degil, o bolgeden sinyal alinamadigi anlasilir.
+
+
+GELMEKTE OLAN GEMILER
+---------------------
+Iki kaynak birlestirilir:
+
+  Kaynagin tahmini       MyShipTracking'in limana bekledigi gemiler. Gemi
+                         nereden gelirse gelsin listelenir; cikis limanini
+                         vermez. Gunde bir kez, gemi basina 1 kredi.
+  Geminin bildirdigi     Izlenen 18 limanda gorulmus gemilerin AIS'e yazdigi
+                         varis. Cikis limani ve cikis zamani da bilinir.
+                         "Henuz yola cikmadi": gemi hala o limandadir.
+
+Listede olmayan gemi de gelebilir: uydu verisi yoktur, acik denizdeki gemi
+kaynaga gorunmeyebilir. "Veri yok" yazan limanda kaynak soruyu yanitlamamistir;
+gelen gemi yok demek degildir.
+
+
+GECMIS KAYITLARI NASIL TUTULUR
+------------------------------
+Gecmis, ilk normal calismadan itibaren birikir; daha eskisi getirilemez.
+Kayitlar Supabase'de kalir, program silmez.
+
+  Yaklasma       Geminin liman alaninda ilk goruldugu an. Program 4 saatte
+                 bir baktigi icin gercek an 4 saate kadar daha erken olabilir.
+                 "Daha once gelmis olabilir" yaziyorsa o limandan bir onceki
+                 calismada hic veri gelmemistir (ilk calismada hepsi boyledir).
+  Demirde/Rihtimda  En az sure. Iki bakis arasindaki gecis sayilmaz.
+  Ayrilis        Geminin liman alani disinda ilk goruldugu an.
+  Gittigi yer    "Orada goruldu" yaziyorsa program gemiyi izlenen 18 limandan
+                 birinde gercekten gormustur. "Gemi bildirdi" ise
+                 personelin AIS'e yazdigi varistir; eski veya yanlis olabilir.
+                 Izlenmeyen limana (ornek: Misir) gidis gorulemez.
+  Tahmini: yuklemis / bosaltmis
+                 Yalnizca draft farkindan cikarilir; kesin bilgi degildir.
+  Yuk            Line-up dosyasindan, yalnizca o liman yukleme veya varis
+                 limani olarak geciyorsa yazilir.
+
+Durmadan gecen gemiler yazilmaz. 7 gun duyulmayan geminin kaydi "ayrilis ani
+bilinmiyor" diye kapatilir.
+
+Limandan ayrilan gemiyi yakalamak icin program, listede olup o an gorunmeyen
+gemileri ayrica sorar.
+
+MyShipTracking kullanimini birakirsaniz sartlari geregi ondan alinan veriyi,
+yani gecmisi de silmeniz gerekir.
+
+
+SORUN GIDERME
+-------------
+  Sayfada "anahtar bekleniyor"
+      AIS_ANAHTARI girilmemis veya adi farkli yazilmis.
+  "MyShipTracking istegi reddetti: anahtar gecersiz"
+      Anahtar yanlis kopyalanmis veya 10 gunluk deneme bitmis.
+  "500 kayit siniri doldu"
+      O bolgede sorgu sinirindan fazla gemi var, bazilari listede eksiktir.
+  "... saattir guncellenmedi"
+      Otomatik calisma durmustur. Ucretsiz Supabase projesi bir hafta cok az
+      kullanilirsa duraklatilir ve size e-posta gelir; Supabase'de projeyi
+      acip Resume project deyin. Gecmis kaybolmaz.
+  "Supabase baglantisina izin verilmedi"
+      Yeniden dene'ye basip izin verin.
+
+
+BASTAN KURMAK GEREKIRSE
+-----------------------
+  1. tablolar.sql, sonra supabase/zamanlayici.sql calistirilir.
+  2. Vault'a gt_adres (proje adresi) ve gt_parola (rastgele metin) yazilir.
+  3. supabase/functions/gemi-takibi islevi yuklenir; "Verify JWT" kapalidir,
+     yetkiyi gt_parola saglar.
+  4. python web/yayin.py PROJE "BAGLANTI ADI" sayfa.html ile sayfa uretilir.
+toplayici.py ve "Gemi takibi" GitHub calismasi elle kullanim icin durur;
+ikisini birden calistirmak krediyi iki kat harcar.
+
+
+NE DENENDI, NE DENENMEDI (29 Aralik 2026)
+-----------------------------------------
+Denendi:
+  - Supabase islevi ile Python surumu ayni yapay veride ayni sonucu verdi
+    (8 senaryo, 480 adim; supabase/testler/karsilastir.py).
+  - Islev, yapay gemi kaynagi ve yerel PostgreSQL ile uctan uca calisti:
+    deneme ve ucretli plan, kredi bitmesi, hatali yanit, ayni anda iki cagri,
+    2500 gemi.
+  - Gercek Supabase projesinde islev ve zamanlayici kuruldu; anahtarsiz cagri
+    "anahtar bekleniyor" dedi, yanlis parola reddedildi.
+  - Sayfa, yerel veritabani ve gercek tarayiciyla (bilgisayar ve telefon).
+Denenmedi:
+  - Gercek MyShipTracking anahtariyla sorgu, Karadeniz kapsamasi, kredi tutari
+    ve deneme anahtarinin beklenen varis sorgusuna izni.
+  - Sayfanin Claude icinde gercek Supabase baglantisiyla acilmasi.
+Kismen denendi:
+  - Demir sahasi daireleri: Mersin, Burgas ve Varna'da gercek konumlarla
+    karsilastirildi (35 demirli gemiden 34'u dairelerin icindeydi). Diger 15
+    limanda yeterli veri olmadigi icin karsilastirilamadi.
+
+Demir sahasi bilgisi "yaklasik" olan limanlar :
+Taman, Rostov-Azov, Odesa, Chornomorsk, Pivdennyi, Izmail, Reni, Sulina,
+Iskenderun. Bunlarda saha koordinati resmi metinden dogrulanamadi. Rostov-Azov
+icin Taganrog korfezindeki bekleme yeri dahil degildir.
