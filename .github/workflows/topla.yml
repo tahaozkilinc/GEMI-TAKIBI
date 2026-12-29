@@ -1,0 +1,55 @@
+name: Gemi takibi
+
+on:
+  schedule:
+    # 4 saatte bir. Yalnizca OTOMATIK degiskeni "acik" ise calisir.
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "test = veritabanina yazmadan baglanti testi, normal = kayit ve Excel raporu"
+        type: choice
+        options: [test, normal]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemi-takibi
+
+jobs:
+  calistir:
+    if: github.event_name != 'schedule' || vars.OTOMATIK == 'acik'
+    runs-on: ubuntu-latest
+    # Ayda en fazla 186 zamanli calisma x 10 dakika = 1860 dakika (sinir 2000).
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Baglanti testi
+        if: inputs.mod == 'test'
+        env:
+          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'wss://ais.openwaters.io/v0/stream' }}
+          AIS_ANAHTARI: ${{ secrets.AIS_ANAHTARI }}
+        run: python toplayici.py --test
+      - name: Topla ve raporla
+        if: inputs.mod != 'test'
+        env:
+          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'wss://ais.openwaters.io/v0/stream' }}
+          AIS_ANAHTARI: ${{ secrets.AIS_ANAHTARI }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANAHTARI: ${{ secrets.SUPABASE_ANAHTARI }}
+        run: python toplayici.py
+      - name: Excel raporunu yukle
+        if: always() && inputs.mod != 'test'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gemi-raporu
+          path: rapor/*.xlsx
+          if-no-files-found: warn
+          retention-days: 30
