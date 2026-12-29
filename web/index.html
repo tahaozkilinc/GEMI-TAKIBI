@@ -214,6 +214,7 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
         <option value="is.null">Yalnız hâlâ limanda</option>
       </select>
       <button id="temizle" hidden>Süzgeci temizle</button>
+      <button id="aktar">Excel'e aktar</button>
     </div>
     <div id="simdi" class="bolum">
     <dl class="sayilar" id="sayilar"></dl>
@@ -346,6 +347,46 @@ const t = (x) => GORUNEN[x] || x;
 
 /* --- Supabase --- */
 class OturumBitti extends Error {}
+// Claude icinde acilan sayfa (web/yayin.py uretir) giris istemez: veriyi sahibinin Supabase baglantisiyla okur.
+const BAGLANTI = null;
+const metinSql = (x) => "'" + String(x).replace(/'/g, "''") + "'";
+function kosulSql(alan, kosul) {
+  if (!/^[a-z_]+$/.test(alan)) throw new Error("Gecersiz alan");
+  if (kosul === "is.null" || kosul === "not.is.null") return alan + (kosul === "is.null" ? " is null" : " is not null");
+  if (kosul === "is.true") return alan;
+  const [, islem, deger] = kosul.match(/^(eq|gte|ilike)\.(.*)$/s), d = deger.replace(/^"(.*)"$/s, "$1");
+  return alan + (islem === "ilike" ? "::text ilike " + metinSql(d.replace(/\*/g, "%")) : (islem === "eq" ? "::text = " : " >= ") + metinSql(d));
+}
+// Sayfanin kullandigi PostgREST sorgularinin SQL karsiligi. Yalnizca okur.
+function sorguSql(yol) {
+  const [ad, q] = yol.split("?"), kosullar = [];
+  let sutun = "*", son = "";
+  for (const [k, v] of new URLSearchParams(q)) {
+    if (k === "select") sutun = v.replace(/[^a-z_,*]/g, "");
+    else if (k === "order") son = " order by " + v.replace(/\.desc/g, " desc").replace(/[^a-z_, ]/g, "") + son;
+    else if (k === "limit" || k === "offset") son += " " + k + " " + (+v || 0);
+    else if (k === "or") kosullar.push("(" + v.slice(1, -1).split(",").map((x) => kosulSql(x.slice(0, x.indexOf(".")), x.slice(x.indexOf(".") + 1))).join(" or ") + ")");
+    else kosullar.push(kosulSql(k, v));
+  }
+  return "select " + sutun + " from public." + ad.replace(/[^a-z_]/g, "") + (kosullar.length ? " where " + kosullar.join(" and ") : "") + son;
+}
+const IZIN_YOK = ["consent_required", "approval_required", "blocked_by_policy"];
+async function baglantidanOku(yollar) {
+  const mcp = await window.claude?.use("mcp");
+  if (!mcp) throw new Error("Veri bağlantısı bu görünümde açılamadı. Sayfayı kendi Claude hesabınızla, claude.ai üzerinden açın.");
+  const query = "select json_build_array(" + yollar.map((y) => "(select coalesce(json_agg(q), '[]') from (" + sorguSql(y) + ") q)").join(", ") + ") as v";
+  let c;
+  try { c = await mcp.callTool(BAGLANTI.sunucu, "execute_sql", { project_id: BAGLANTI.proje, query }); }
+  catch (h) {
+    throw new Error(IZIN_YOK.includes(h?.code) ? "Supabase bağlantısına izin verilmedi. Yenile düğmesine basıp izin verin."
+      : "Supabase'den veri okunamadı (" + (h?.code || "hata") + "). Biraz sonra yeniden deneyin.");
+  }
+  let g = c.payload;
+  if (typeof g === "string") { try { g = JSON.parse(g); } catch { /* duz metin */ } }
+  const m = String(g?.result ?? g).match(/<(untrusted-data-[0-9a-f-]+)>\s*\n([\s\S]*)\n\s*<\/\1>/);
+  if (!m) throw new Error("Supabase yanıtı anlaşılamadı.");
+  return JSON.parse(m[2])[0].v;
+}
 async function istek(yol, secenek = {}) {
   let c;
   try {
@@ -368,6 +409,7 @@ function jetonYenile() {
   return yenileme;
 }
 async function tablo(yol, yinele = true) {
+  if (BAGLANTI) return (await baglantidanOku([yol]))[0];
   const c = await istek("/rest/v1/" + yol, { headers: { Authorization: "Bearer " + oturum.jeton } });
   if (c.kod === 401 && yinele) {
     const y = await jetonYenile();
@@ -383,9 +425,10 @@ async function tablo(yol, yinele = true) {
 /* --- Giris --- */
 function girisGoster(mesaj = "") {
   $("uygulama").hidden = true; $("giris").hidden = false;
+  if (BAGLANTI) { $("giris-formu").hidden = false; $("giris-formu").querySelector(".mesaj").textContent = mesaj; return; }
   $("ayar-formu").hidden = !!ayar; $("giris-formu").hidden = !ayar;
   $("giris-aciklama").textContent = ayar ? "Devam etmek için giriş yapın."
-    : "Ilk açılışta bir kez bağlantı bilgilerini girin. Bu cihazda saklanır.";
+    : "İlk açılışta bir kez bağlantı bilgilerini girin. Bu cihazda saklanır.";
   (ayar ? $("giris-formu") : $("ayar-formu")).querySelector(".mesaj").textContent = mesaj;
 }
 function gizliAnahtarMi(a) {
@@ -401,6 +444,7 @@ $("ayar-formu").addEventListener("submit", (e) => {
   ayar = { adres: u[0], anahtar }; sakla("gt_ayar", ayar); girisGoster();
 });
 $("ayar-degistir").addEventListener("click", () => {
+  if (BAGLANTI) return yukle();
   const f = $("ayar-formu"); f.adres.value = ayar.adres; f.anahtar.value = ayar.anahtar;
   ayar = null; girisGoster();
 });
@@ -427,11 +471,13 @@ async function yukle() {
   $("uygulama").classList.add("yukleniyor"); $("yenile").disabled = true;
   try {
     const once = new Date(Date.now() - 7 * 864e5).toISOString();
-    const [izin, panel, olay] = await Promise.all([
-      tablo("gt_kullanicilar?select=user_id"), tablo("gt_panel?select=zaman,icerik"),
-      tablo("gt_olaylar?select=tur,zaman,liman,ad,mmsi,detay&order=zaman.desc&limit=1000&zaman=gte." + encodeURIComponent(once))]);
-    if (!izin.length) { oturum = null; sakla("gt_oturum", null); girisGoster("Bu hesaba henüz izin verilmemiş (KURULUM.txt, Adım 9)."); return; }
-    veri = panel[0] || { zaman: null, icerik: { limanlar: [], gemiler: [] } }; olaylar = olay;
+    const yollar = ["gt_panel?select=zaman,icerik",
+      "gt_olaylar?select=tur,zaman,liman,ad,mmsi,detay&order=zaman.desc&limit=1000&zaman=gte." + encodeURIComponent(once)];
+    const [panel, olay, izin, durum] = BAGLANTI   // tek istek: tek onay
+      ? await baglantidanOku([...yollar, "gt_kullanicilar?select=user_id", "gt_zamanlayici?select=son_durum"])
+      : await Promise.all([...yollar, "gt_kullanicilar?select=user_id"].map((y) => tablo(y)));
+    if (!BAGLANTI && !izin.length) { oturum = null; sakla("gt_oturum", null); girisGoster("Bu hesaba henüz izin verilmemiş (KURULUM.txt, Adım 9)."); return; }
+    veri = panel[0] || { zaman: null, icerik: { limanlar: [], gemiler: [] } }; olaylar = olay; veri.durum = durum?.[0]?.son_durum;
     $("giris").hidden = true; $("uygulama").hidden = false;
     secenekler(); ciz();
   } catch (h) {
@@ -476,8 +522,15 @@ function ciz() {
   $("guncelleme").textContent = veri.zaman ? "Son güncelleme: " + tarih(veri.zaman) : "";
   const yas = veri.zaman ? (Date.now() - new Date(veri.zaman)) / 36e5 : 0;
   const veriVar = limanlar.filter((l) => l.sinyal);
-  uyar(!veri.zaman ? "Henüz kayıtlı veri yok. GitHub'da Gemi takibi çalışmasını normal modda çalıştırın."
-    : yas > 9 ? "Veri " + Math.round(yas) + " saattir güncellenmedi. GitHub Actions sayfasını kontrol edin."
+  const ic = veri.icerik, sorun = ic.not && !ic.not.includes("sorunsuz") ? " Son çalışmanın notu: " + ic.not + "." : "";
+  // Program siradaki calismayi kendisi yazar; iki saat gectiyse bir sey durmustur.
+  const gecikti = ic.siradaki ? Date.now() - new Date(ic.siradaki) > 72e5 : yas > 9;
+  uyar(!veri.zaman ? (veri.durum === "anahtar bekleniyor"
+      ? "Sistem kurulu ve çalışıyor; gemi verisi için MyShipTracking anahtarı bekleniyor. Anahtar girildikten sonra en geç 15 dakika içinde ilk veriler gelir."
+      : "Henüz kayıtlı veri yok. İlk çalışma tamamlanınca gemiler burada görünür.")
+    : gecikti ? "Veri " + Math.round(yas) + " saattir güncellenmedi. Otomatik çalışma durmuş olabilir." + sorun
+    : sorun ? sorun.trim()
+    : ic.deneme ? "MyShipTracking deneme sürümü: kredi yetsin diye günde bir güncellenir, varış ve draft bilgisi gelmez. Kalan kredi: " + sayi(ic.kalan_kredi) + "."
     : !veriVar.length ? "Son çalışmada hiçbir limandan veri gelmedi. " + (veri.icerik.not || "") : "");
 
   // "Gelen" bir liman icindir: Turkiye suzgeci varilacak limana bakar.
@@ -487,7 +540,7 @@ function ciz() {
   const gelenSecilen = gelenler.filter(limanUyar);
   const gelenYok = !gelenSecilen.length && !limanlar.filter(limanUyar).some((l) => soruldu(l.liman));
   const kapsam = limanlar.filter(limanUyar), enUzun = Math.max(...secilen.map((g) => g.bekleme_saat));
-  const veriYok = kapsam.length && kapsam.every((l) => !l.sinyal) && !secilen.length;
+  const veriYok = kapsam.every((l) => !l.sinyal) && !secilen.length;
   $("sayilar").replaceChildren(...[
     ["Bekleyen gemi", veriYok ? "veri yok" : sayi(secilen.length)],
     ["Gelmekte olan", gelenYok ? "veri yok" : sayi(new Set(gelenSecilen.map((g) => g.mmsi)).size)],
@@ -497,6 +550,7 @@ function ciz() {
     ["Veri gelen liman", kapsam.filter((l) => l.sinyal).length + " / " + kapsam.length],
   ].map(([a, d]) => el("div", {}, el("dt", {}, a), el("dd", {}, d))));
 
+  ekrandaki = { gemiler: secilen, gelenler: gelenSecilen };
   haritaCiz(limanlar, say, limanUyar); limanCiz(limanlar.filter((l) => !bolge || l.bolge === bolge), say, liman, gelenSayi);
   gemiCiz(secilen); gelenCiz(gelenSecilen); olayCiz(limanlar.filter(limanUyar).map((l) => l.liman), bolge || liman, ara, tr);
 }
@@ -774,14 +828,49 @@ $("s-bolge").addEventListener("change", () => { $("s-liman").value = ""; secenek
 $("s-liman").addEventListener("change", ciz); $("s-tr").addEventListener("change", ciz); $("s-ara").addEventListener("input", ciz);
 $("temizle").addEventListener("click", () => { $("s-bolge").value = $("s-ara").value = $("s-durum").value = ""; $("s-tr").checked = false; $("s-liman").value = ""; secenekler(); ciz(); });
 $("yenile").addEventListener("click", yukle);
+
+/* --- Excel'e aktarma: ekrandaki suzulmus liste, Excel'in dogrudan actigi CSV olarak --- */
+let ekrandaki = { gemiler: [], gelenler: [] };
+const AKTAR = {
+  gemiler: [["bolge", "Bölge"], ["liman", "Liman"], ["gemi", "Gemi"], ["imo", "IMO"], ["mmsi", "MMSI"], ["bekleme_saat", "Bekleme (saat, en az)"], ["urun", "Ürün"],
+    ["tonaj", "Tonaj"], ["varis", "Varış (AIS)"], ["eta", "ETA (AIS)"], ["draft", "Draft (m)"], ["son_sinyal", "Son sinyal"], ["durum", "Durum"]],
+  gelenler: [["bolge", "Bölge"], ["liman", "Varacağı liman"], ["eta", "Tahmini varış"], ["gemi", "Gemi"], ["imo", "IMO"], ["mmsi", "MMSI"], ["dwt", "DWT"], ["nereden", "Nereden"],
+    ["urun", "Ürün"], ["tonaj", "Tonaj"], ["varis", "Bildirdiği varış (AIS)"], ["draft", "Draft (m)"], ["son_sinyal", "Son sinyal"]],
+  seferler: [["bolge", "Bölge"], ["liman", "Liman"], ["ad", "Gemi"], ["imo", "IMO"], ["mmsi", "MMSI"], ["nereden", "Nereden"], ["yaklasma", "Yaklaştı"], ["demir_baslangic", "Demirde ilk"],
+    ["demir_saat", "Demirde (saat, en az)"], ["rihtim_baslangic", "Rıhtımda ilk"], ["rihtim_saat", "Rıhtımda (saat, en az)"], ["ayrilis", "Ayrıldı"], ["varis_gidis", "Bildirdiği varış (AIS)"],
+    ["sonraki_liman", "Sonra görüldüğü liman"], ["urun", "Ürün"], ["tonaj", "Tonaj"], ["draft_gelis", "Draft geliş"], ["draft_gidis", "Draft gidiş"]],
+};
+function csvHucre(x) {
+  if (typeof x === "number") return String(x).replace(".", ",");
+  if (/^\d{4}-\d\d-\d\dT/.test(x)) return new Date(x).toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).slice(0, 16);
+  x = t(String(x ?? ""));
+  if (/^[=+\-@\t\r]/.test(x)) x = "'" + x;      // gemi personelinin yazdigi metin formul sayilmasin
+  return /[";\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+}
+const csv = (ad, liste) => [AKTAR[ad].map((a) => a[1]), ...liste.map((s) => AKTAR[ad].map(([a]) => s[a]))].map((r) => r.map(csvHucre).join(";")).join("\r\n");
+$("aktar").addEventListener("click", async () => {
+  const gun = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  const metin = gecmisAcik ? csv("seferler", seferler)
+    : "Bekleyen gemiler\r\n" + csv("gemiler", ekrandaki.gemiler) + "\r\n\r\nGelmekte olan gemiler\r\n" + csv("gelenler", ekrandaki.gelenler);
+  const filename = (gecmisAcik ? "gemi_gecmisi_" : "gemi_durumu_") + gun + ".csv", data = new Blob(["\ufeff" + metin], { type: "text/csv" });
+  try {
+    if (BAGLANTI) {
+      const indir = await window.claude?.use("downloads");
+      if (!indir) throw new Error();
+      await indir.save({ filename, data });
+    } else {
+      const a = el("a", { href: URL.createObjectURL(data), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+    }
+  } catch { uyar("Dosya kaydedilmedi."); }
+});
 $("tum-limanlar").addEventListener("click", () => { $("s-liman").value = ""; ciz(); });
 let haritaEni = 0;      // yazi boyu haritanin genisligine gore secilir
 new ResizeObserver(([o]) => { const en = Math.round(o.contentRect.width); if (veri && en && en !== haritaEni) { haritaEni = en; ciz(); } }).observe($("harita"));
 $("gelen-daha").addEventListener("click", () => { gelenSiniri = Infinity; ciz(); });
 $("gemi-daha").addEventListener("click", () => { gemiSiniri = Infinity; ciz(); });
 $("olay-daha").addEventListener("click", () => { olaySiniri += 50; ciz(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && veri && oturum && Date.now() - new Date(veri.zaman) > 36e5) yukle(); });
-if (ayar && oturum) yukle(); else girisGoster();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && veri && (oturum || BAGLANTI) && Date.now() - new Date(veri.zaman) > 36e5) yukle(); });
+if (BAGLANTI || (ayar && oturum)) yukle(); else girisGoster();
 </script>
 </body>
 </html>

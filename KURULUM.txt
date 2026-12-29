@@ -1,238 +1,66 @@
-KARADENIZ GEMI TAKIBI - KURULUM VE KULLANIM REHBERI
-===================================================
+KARADENIZ GEMI TAKIBI - KULLANIM REHBERI
+========================================
 
-Bu rehber yazilim bilgisi gerektirmez. Adimlari sirayla uygulayin.
+NASIL CALISIR
+-------------
+Sistem Supabase'de calisir; bilgisayarinizin veya GitHub'in acik olmasi
+gerekmez.
+
+  Zamanlayici    15 dakikada bir sira gelip gelmedigine bakar.
+  Toplayici      Sira geldiyse MyShipTracking'e sorar, kurallari uygular,
+                 sonucu veritabanina yazar (gemi-takibi islevi).
+  Sayfa          Claude'da ozel bir sayfadir. Veriyi sizin Supabase
+                 baglantinizla okur; ayri kullanici adi ve sifre yoktur.
+
+GitHub deposu yalnizca kodu saklar. Depoda anahtar ve gemi verisi yoktur.
 
 
-ONCE BUNU OKUYUN: AIS VERI KAYNAGI
-----------------------------------
-Gemilerin konumu AIS yayinindan gelir. Program MyShipTracking (ucretli, once
-ucretsiz deneme) ile calisacak sekilde ayarlidir.
-
-MyShipTracking yalnizca kiyidaki antenlerin duydugunu verir. Novorossiysk,
-Kavkaz, Odesa, Izmail ve Kostence'yi gorup gormedigi HENUZ BILINMIYOR.
-Adim 7'deki baglanti testi bunu gosterir. Testi gormeden odeme yapmayin.
+SIZIN YAPACAGINIZ TEK IS: MYSHIPTRACKING ANAHTARI
+-------------------------------------------------
+Gemiler konumlarini telsizle yayinlar (AIS). MyShipTracking bu yayinlari
+toplayip satar; anahtar, o hizmetin size verdigi abonelik sifresidir.
 
   Deneme : ucretsiz, 2000 kredi, 10 gun, kisi basina bir kez
-  Ucret  : KDV haric ayda 90 EUR (50.000 kredi), 185 EUR (200.000 kredi),
-           350 EUR (sinirsiz)  [29 Aralik 2026 fiyatlari]
-  Sart   : veri yalnizca sirket icinde kullanilabilir; satilamaz, disariya
-           verilemez, herkese acik yayinlanamaz
+  Ucret  : KDV haric ayda 90 EUR (50.000 kredi), 185 EUR (200.000 kredi)
 
-Neden baskasi degil: AISStream 31 Aralik 2026'da kapaniyor. Open Waters'ta
-29 Aralik 2026'da 18 limanin 14'unden (Rusya, Ukrayna ve Romanya'nin
-tamami, Samsun, Tekirdag, Bandirma) hic sinyal gelmedi.
+  1. api.myshiptracking.com adresinde ucretsiz deneme hesabi acin.
+  2. Hesabinizdaki API anahtarini kopyalayin.
+  3. Supabase > Edge Functions > Secrets bolumunde adi AIS_ANAHTARI olan
+     kaydin degerine yapistirin. Anahtari sohbete veya depoya yazmayin.
 
-Novorossiysk uyarisi: bolgede GPS karistirmasi yaygindir. Kaynak iyi olsa
-bile gemiler yanlis yerde veya hic gorunmeyebilir.
+En gec 15 dakika icinde ilk veriler sayfada gorunur. Deneme bitince ucretli
+plana gecerseniz anahtar degisirse ayni kaydi guncelleyin.
 
 
-ADIM 1 - DEPOYU OZEL YAPIN
---------------------------
-Depo herkese acikken lineup klasorune koydugunuz dosyalari herkes gorur;
-Excel raporlarini da GitHub hesabi olan herkes indirebilir. MyShipTracking
-sartlari da bunu yasaklar. Bu yuzden program herkese acik depoda CALISMAZ.
-
-  1. GitHub'da depo sayfasini acin.
-  2. Ustteki Settings sekmesine tiklayin.
-  3. Sayfanin en altindaki Danger Zone bolumunde "Change visibility" secin.
-  4. "Change to private" deyip onaylayin.
-
-Ozel depoda ucretsiz hesapla ayda 2000 dakika calisma hakki vardir.
-Bu program 4 saatte bir, en fazla 10 dakika calisir: ayda en cok 1860 dakika.
-MyShipTracking ile bir calismanin 1-2 dakika surmesi beklenir.
-Ayni hesaptaki diger ozel depolar da bu 2000 dakikayi paylasir. Baska
-projeleriniz de Actions kullaniyorsa araligi uzatin: .github/workflows/topla.yml
-dosyasinda "17 */4 * * *" yerine "17 */6 * * *" yazin (6 saatte bir).
-
-
-ADIM 2 - KODU ANA DALA ALIN
----------------------------
-  1. Depoda "Pull requests" sekmesini acin ve acik istegi secin.
-  2. "Merge pull request", sonra "Confirm merge" deyin.
-
-Actions menusu ve otomatik calisma ancak bundan sonra gorunur.
-
-
-ADIM 3 - AIS ANAHTARINI ALIN
-----------------------------
-Deneme suresi 10 gundur. Bu adimi, Adim 1 ve 2 bittikten sonra yapin.
-
-  1. www.myshiptracking.com adresinde ucretsiz hesap acin.
-  2. Hesap sayfanizda API anahtari (API Key) olusturun ve kopyalayin.
-     "Secret Key" gerekmez; onu hicbir yere yazmayin.
-
-
-ADIM 4 - SUPABASE TABLOLARINI OLUSTURUN
----------------------------------------
-  1. supabase.com adresinde oturum acin. Bu is icin ayri bir proje acmaniz
-     onerilir (New project). Oyun projenizi kullanmayin.
-  2. Sol menuden SQL Editor'u acin, New query deyin.
-  3. Bu depodaki tablolar.sql dosyasinin tamamini kopyalayip yapistirin.
-  4. Run dugmesine basin. "Success" yazmalidir.
-  5. Project Settings icinde su iki bilgiyi bulun:
-       - Project URL (https://....supabase.co)
-       - API Keys bolumunde Secret key (sb_secret_ ile baslar)
-
-Secret key veritabaninin tamamina erisir. Kimseyle paylasmayin; e-postaya,
-Excel'e veya koda yazmayin.
-
-Not: Ucretsiz Supabase projesi uzun sure kullanilmazsa duraklatilabilir.
-Baglanti hatasi alirsaniz once Supabase'de projenin acik oldugunu kontrol edin.
-
-
-ADIM 5 - ANAHTARLARI GITHUB'A GIRIN
------------------------------------
-  1. Depoda Settings > Secrets and variables > Actions sayfasini acin.
-  2. Secrets sekmesinde "New repository secret" ile su uc kaydi ekleyin.
-     Adlari aynen, buyuk harfle yazin:
-
-       AIS_ANAHTARI        MyShipTracking API Key
-       SUPABASE_URL        Project URL
-       SUPABASE_ANAHTARI   Secret key
-
-Baglanti testi icin yalnizca AIS_ANAHTARI yeterlidir.
-
-Kaydettikten sonra degeri siz de goremezsiniz; bu normaldir.
-
-Baska bir kaynaga gecerseniz ayni sayfada Variables sekmesine AIS_ADRESI
-adiyla adresini ekleyin. wss:// ile baslayan adresler AISStream mesaj
-biciminde konusmalidir. Bos birakirsaniz MyShipTracking kullanilir.
-
-
-ADIM 6 - LINE-UP DOSYASI EKLEYIN
---------------------------------
-Urun ve tonaj AIS'te yoktur; yalnizca sizin yuklediginiz listelerden gelir.
-
-  1. lineup klasorundeki SABLON_lineup.xlsx dosyasini indirin.
-  2. Ornek satirlari silip kendi satirlarinizi yazin.
-  3. Dosyayi baska adla kaydedin, ornek: 2027-01-05_novorossiysk.xlsx
-     Adi SABLON ile baslayan dosyalar okunmaz.
-  4. GitHub'da lineup klasorunu acin, Add file > Upload files ile yukleyin
-     ve Commit changes deyin.
-
-Sutunlar: Rapor tarihi, Liman, Gemi, IMO, Urun, Tonaj, Yukleme/Tahliye,
-ETA/ETB, Varis, Kaynak.
-
-  - Rapor tarihi ve Gemi zorunludur. Tarih gun.ay.yil: 05.01.2027
-  - IMO varsa mutlaka yazin; en guvenilir eslesme IMO iledir.
-  - IMO yoksa gemi adi birebir ayni olmalidir. "MV" eki, bosluk ve
-    noktalama farki sorun olmaz.
-  - Ayni gemide iki urun varsa iki satir yazin.
-  - 45 gunden eski raporlar kullanilmaz; onceki sefere ait olabilir.
-  - .xlsx ve .csv okunur. Eski .xls dosyalarini Excel'de .xlsx olarak kaydedin.
-
-Emin olunamayan eslesme yapilmaz; urun ve tonaj "bilinmiyor" yazar. Nedeni
-raporun "Line-up eslesmeyen" sayfasindadir.
-
-
-ADIM 7 - BAGLANTI TESTI YAPIN
------------------------------
-Bu test veritabanina hicbir sey yazmaz.
-
-  1. Actions sekmesini acin, soldan "Gemi takibi" secin.
-  2. "Run workflow" dugmesine basin, mod olarak "test" secili kalsin.
-  3. Bir iki dakika sonra calismaya, sonra "calistir" isine, sonra
-     "Baglanti testi" satirina tiklayin.
-
-Test, gordugu gemi basina 1 kredi harcar. Ilk satirlarda harcanan ve kalan
-krediyi, ayrica normal kullanimin aylik kredi tahminini gorursunuz:
-
-  50.000'in altindaysa   90 EUR'luk plan yeter
-  200.000'in altindaysa  185 EUR'luk plan yeter
-  daha fazlaysa          350 EUR'luk plan gerekir, ya da araligi uzatin
-
-"Beklenen varis" satiri, Samsun'a gelmekte olan gemi sorgusunun sonucudur.
-Orada hata yaziyorsa anahtarin bu sorguya izni yoktur; geri kalan calisir ama
-baska denizlerden gelen gemiler listelenemez.
-
-Tablodaki sutunlar:
-  Gemi        liman cevresinde sinyali alinan her tur gemi
-  Yuk/tanker  bunlardan kuru yuk gemisi veya tanker oldugu bilinenler
-  Bekleyen    demir sahasinda durdugu gorulenler
-  veri yok    hic sinyal gelmedi. "Gemi yok" demek DEGILDIR.
-
-Karar: Sizin icin onemli limanlarda "veri yok" cikiyorsa testi gunun baska
-saatinde bir kez daha yapin. Yine ayniysa bu kaynaga odeme yapmayin.
-
-Test yalnizca limanlarin yakinini sorar. Bir limanda sinyal var ama bekleyen
-hep 0 ise demir sahasi dairesi yanlis yerde olabilir (limanlar.py).
-
-
-ADIM 8 - NORMAL CALISTIRMA VE OTOMATIK CALISMA
-----------------------------------------------
-Normal calisma gemi basina 3 kredi harcar. 2000 kredilik deneme buna birkac
-kez yeter; otomatik calismayi ucretli plana gecmeden ACMAYIN.
-
-  1. Ayni yerden "Run workflow" deyip bu kez "normal" secin.
-  2. Basarili olursa otomatik calismayi acin: Settings > Secrets and
-     variables > Actions > Variables > New repository variable
-       Ad: OTOMATIK      Deger: acik
-     Kapatmak icin bu degiskeni silin.
-
-
-ADIM 9 - WEB SAYFASINI ACIN (ISTEGE BAGLI)
-------------------------------------------
-Sayfada iki sekme vardir, telefonda da calisir:
-  Simdi    Limanlardaki anlik durum: harita, liman listesi, bekleyen gemiler
-  Gecmis   Hangi gemi limana ne zaman yaklasti, demirde ve rihtimda ne kadar
-           kaldi, ne zaman ayrildi, nereye gitti; limanlarin 30 gunluk ozeti
-Bir geminin adina tiklayinca o geminin butun eski ugrayislari acilir.
-
- Sayfa dosyasinin icinde gemi bilgisi yoktur: bilgi ancak izin
-verdiginiz bir hesapla giris yapilinca Supabase'den gelir. Once Adim 8'deki
-normal calismayi en az bir kez basariyla yapin.
-
-A. Supabase'de hesap acin
-  1. tablolar.sql dosyasini daha once calistirdiysaniz bir kez daha
-     calistirin (zarar vermez; sayfanin tablolarini ekler).
-  2. Authentication > Users > Add user > Create new user: e-postanizi ve
-     uzun bir sifre yazin, "Auto Confirm User" secili olsun.
-  3. Authentication ayarlarinda "Allow new users to sign up" secenegini
-     kapatin.
-  4. SQL Editor'da, kendi e-postanizi yazarak su komutu calistirin:
-
-       insert into public.gt_kullanicilar
-       select id from auth.users where email = 'siz@ornek.com'
-       on conflict do nothing;
-
-     "Baska biri de gorsun" derseniz 2 ve 4'u onun icin tekrarlayin.
-     Izni kaldirmak icin kullaniciyi Authentication > Users'tan silin.
-  5. Project Settings > API Keys bolumunden Publishable key'i kopyalayin
-     (sb_publishable_ ile baslar). Secret key'i sayfaya YAZMAYIN.
-
-B. Sayfayi acin
-  Bilgisayarda: depodaki web/index.html dosyasini indirip cift tiklayin.
-  Telefonda da acmak icin dosyanin bir adreste durmasi gerekir. Ucretsiz
-  GitHub hesabinda ozel depodan sayfa yayinlanamaz; bu yuzden:
-    1. GitHub'da yeni ve herkese acik bir depo acin (ornek: gemi-sayfasi).
-    2. Icine YALNIZCA web/index.html dosyasini yukleyin. Excel, line-up
-       veya baska dosya koymayin.
-    3. O depoda Settings > Pages > Branch: main > Save.
-    4. Birkac dakika sonra adres ayni sayfada yazar:
-       https://KULLANICI-ADINIZ.github.io/gemi-sayfasi/
-
-C. Ilk giris
-  Sayfa bir kez Project URL ve Publishable key ister, sonra e-posta ve sifre.
-  Ortak kullanilan bilgisayarda isiniz bitince "Cikis" deyin.
-
-
-RAPORU INDIRME VE OKUMA
+NE SIKLIKTA GUNCELLENIR
 -----------------------
-Actions sekmesinde calismaya tiklayin. Sayfanin altindaki Artifacts
-bolumunden "gemi-raporu" dosyasini indirin (zip icinde Excel). Raporlar
-30 gun saklanir.
+  Deneme surumunde  Gunde bir. Gemi basina 1 kredilik basit sorgu kullanilir;
+                    bu yanitta varis ve draft yoktur. Amac, hangi limanlardan
+                    veri geldigini odeme yapmadan gormektir.
+  Ucretli planda    4 saatte bir, gemi basina 3 kredilik ayrintili sorgu.
+                    Kredi donem sonuna yetmeyecekse program kendiliginden
+                    seyreltir (en cok gunde bire iner).
+  Kredi biterse     Saatte bir yeniden dener; sayfada "kredi bitti" yazar.
 
-  Ozet                 Her liman icin veri durumu ve bekleyen gemi sayisi
-  Rusya ... Turkiye    Bolge bolge bekleyen gemiler
-  Gelmekte olan        Izlenen limanlara gelen gemiler, tahmini varis zamani
-  Gecmis               Son 90 gunun liman ugrayislari
-  Olaylar              Bu calismada tespit edilen degisiklikler
-  Line-up eslesmeyen   Eslesmeyen line-up satirlari ve nedeni
-  Aciklama             Terimlerin anlami
+
+YUK LISTELERI (URUN VE TONAJ)
+-----------------------------
+AIS geminin yukunu bildirmez. Misir, aycicegi, soya bilgisi yalnizca
+acentalardan gelen line-up listelerinden eklenir. Listeyi (Excel veya CSV)
+Claude'a verin; gt_lineup tablosuna yazilir ve bir sonraki calismada gemilerle
+eslestirilir. Once IMO'ya, yoksa gemi adina bakilir. Eslesme kesin degilse
+"bilinmiyor" yazar. 45 gunden eski liste kullanilmaz.
+
+
+SAYFAYI KULLANMA
+----------------
+Ilk acilista Claude, sayfanin Supabase baglantinizi kullanmasina izin ister.
+"Simdi" bekleyen ve gelen gemileri, "Gecmis" liman ugrayislarini gosterir.
+"Excel'e aktar" ekrandaki suzulmus listeyi Excel'in actigi dosya olarak verir.
 
 Bekleme suresi, programin gemiyi ilk gordugu andan baslar. Ilk calismada
-hepsi 0 gorunur; gercek sure daha uzun olabilir.
+hepsi "yeni" gorunur; gercek sure daha uzun olabilir. "Veri yok" yazan limanda
+gemi olmadigi degil, o bolgeden sinyal alinamadigi anlasilir.
 
 
 GELMEKTE OLAN GEMILER
@@ -248,8 +76,7 @@ Iki kaynak birlestirilir:
 
 Listede olmayan gemi de gelebilir: uydu verisi yoktur, acik denizdeki gemi
 kaynaga gorunmeyebilir. "Veri yok" yazan limanda kaynak soruyu yanitlamamistir;
-gelen gemi yok demek degildir. Bu sorgunun kredisi aylik tahmine dahil
-degildir; Actions kaydindaki "Beklenen varis" satirinda gunluk tutari yazar.
+gelen gemi yok demek degildir.
 
 
 GECMIS KAYITLARI NASIL TUTULUR
@@ -276,8 +103,7 @@ Durmadan gecen gemiler yazilmaz. 7 gun duyulmayan geminin kaydi "ayrilis ani
 bilinmiyor" diye kapatilir.
 
 Limandan ayrilan gemiyi yakalamak icin program, listede olup o an gorunmeyen
-gemileri ayrica sorar. Baglanti testindeki aylik kredi tahmini bunu icermez;
-tahmin plan sinirina yakinsa bir ust plani dusunun.
+gemileri ayrica sorar.
 
 MyShipTracking kullanimini birakirsaniz sartlari geregi ondan alinan veriyi,
 yani gecmisi de silmeniz gerekir.
@@ -285,62 +111,52 @@ yani gecmisi de silmeniz gerekir.
 
 SORUN GIDERME
 -------------
-Calisma kirmizi carpi ile bittiyse uzerine tiklayip son satirlari okuyun.
-
-  "Eksik ayar: ..."
-      Adi yazan kayit GitHub Secrets'ta yok veya adi yanlis (Adim 5).
-  "Depo herkese acik"
-      Adim 1'i yapin.
+  Sayfada "anahtar bekleniyor"
+      AIS_ANAHTARI girilmemis veya adi farkli yazilmis.
   "MyShipTracking istegi reddetti: anahtar gecersiz"
-      AIS_ANAHTARI yanlis kopyalanmis veya 10 gunluk deneme bitmis.
-  "MyShipTracking istegi reddetti: kredi bitti"
-      Aylik kredi dolmus. Plan buyutun veya calisma araligini uzatin.
+      Anahtar yanlis kopyalanmis veya 10 gunluk deneme bitmis.
   "500 kayit siniri doldu"
-      O bolgede sorgu sinirindan fazla gemi var, bazilari raporda eksiktir.
-  "Baglanti hatasi"
-      Saglayici gecici olarak kapali olabilir. Tekrarlarsa sitesine bakin.
-  "AIS verisi eksik veya yok"
-      Hic mesaj gelmedi. Rapor yine uretilir, limanlar "veri yok" gorunur.
-  "Supabase ... HTTP 401"
-      SUPABASE_ANAHTARI yanlis.
-  "Supabase ... HTTP 404"
-      tablolar.sql calistirilmamis (Adim 4) veya SUPABASE_URL yanlis.
-  Sayfada "Bu hesaba henuz izin verilmemis"
-      Adim 9-A'daki 4. maddeyi yapin.
-  Sayfada "Tablolar bulunamadi" veya kayitta gt_panel hatasi
-      tablolar.sql dosyasini yeniden calistirin.
-  Program 60 gun sonra kendiliginden durdu
-      GitHub, uzun sure degisiklik olmayan herkese acik depolarda zamanli
-      calismayi kapatir. Actions sayfasindan yeniden acin.
+      O bolgede sorgu sinirindan fazla gemi var, bazilari listede eksiktir.
+  "... saattir guncellenmedi"
+      Otomatik calisma durmustur. Ucretsiz Supabase projesi bir hafta cok az
+      kullanilirsa duraklatilir ve size e-posta gelir; Supabase'de projeyi
+      acip Resume project deyin. Gecmis kaybolmaz.
+  "Supabase baglantisina izin verilmedi"
+      Yeniden dene'ye basip izin verin.
+
+
+BASTAN KURMAK GEREKIRSE
+-----------------------
+  1. tablolar.sql, sonra supabase/zamanlayici.sql calistirilir.
+  2. Vault'a gt_adres (proje adresi) ve gt_parola (rastgele metin) yazilir.
+  3. supabase/functions/gemi-takibi islevi yuklenir; "Verify JWT" kapalidir,
+     yetkiyi gt_parola saglar.
+  4. python web/yayin.py PROJE "BAGLANTI ADI" sayfa.html ile sayfa uretilir.
+toplayici.py ve "Gemi takibi" GitHub calismasi elle kullanim icin durur;
+ikisini birden calistirmak krediyi iki kat harcar.
 
 
 NE DENENDI, NE DENENMEDI (29 Aralik 2026)
 -----------------------------------------
 Denendi:
-  - Kurallar, line-up okuma ve eslestirme, rapor: otomatik testler.
-  - tablolar.sql ve kayit: gecici bir PostgreSQL ve Supabase'in kullandigi
-    arayuzle (PostgREST), 2500 yapay gemiyle.
-  - MyShipTracking baglantisi: resmi dokumandaki bicimi taklit eden yapay
-    sunucuyla. Gercek adrese yalnizca anahtarsiz istek atildi; hata yaniti
-    dokumandaki bicimdeydi.
-  - Gecmis: 140 yapay geminin 25 gunluk hareketi 4 saatlik adimlarla gecici
-    veritabanina yazildi; 256 ugrayisin sureleri planla karsilastirildi.
-  - Web sayfasi: gecici veritabani, yapay veri ve gercek tarayiciyla
-    (bilgisayar ve telefon boyutu). Girissiz ve izinsiz hesap veri goremedi.
-  - Gelmekte olan gemiler: dokumandaki ornek kaydi donen yapay sunucuyla.
+  - Supabase islevi ile Python surumu ayni yapay veride ayni sonucu verdi
+    (8 senaryo, 480 adim; supabase/testler/karsilastir.py).
+  - Islev, yapay gemi kaynagi ve yerel PostgreSQL ile uctan uca calisti:
+    deneme ve ucretli plan, kredi bitmesi, hatali yanit, ayni anda iki cagri,
+    2500 gemi.
+  - Gercek Supabase projesinde islev ve zamanlayici kuruldu; anahtarsiz cagri
+    "anahtar bekleniyor" dedi, yanlis parola reddedildi.
+  - Sayfa, yerel veritabani ve gercek tarayiciyla (bilgisayar ve telefon).
 Denenmedi:
-  - Beklenen varis sorgusunun gercek anahtarla yaniti; deneme anahtarinin bu
-    sorguya izni olup olmadigi, hangi limanlari tanidigi ve kac kredi tuttugu.
-  - Web sayfasinin gercek Supabase girisiyle ve GitHub Pages'te acilmasi.
-  - Gercek MyShipTracking anahtariyla sorgu ve Karadeniz kapsamasi.
-  - Sizin Supabase projenize kayit.
-  - "Gemi takibi" calismasinin GitHub uzerinde calistirilmasi.
+  - Gercek MyShipTracking anahtariyla sorgu, Karadeniz kapsamasi, kredi tutari
+    ve deneme anahtarinin beklenen varis sorgusuna izni.
+  - Sayfanin Claude icinde gercek Supabase baglantisiyla acilmasi.
 Kismen denendi:
   - Demir sahasi daireleri: Mersin, Burgas ve Varna'da gercek konumlarla
     karsilastirildi (35 demirli gemiden 34'u dairelerin icindeydi). Diger 15
     limanda yeterli veri olmadigi icin karsilastirilamadi.
 
-Demir sahasi bilgisi "yaklasik" olan limanlar (Ozet sayfasinin son sutunu):
+Demir sahasi bilgisi "yaklasik" olan limanlar :
 Taman, Rostov-Azov, Odesa, Chornomorsk, Pivdennyi, Izmail, Reni, Sulina,
 Iskenderun. Bunlarda saha koordinati resmi metinden dogrulanamadi. Rostov-Azov
 icin Taganrog korfezindeki bekleme yeri dahil degildir.

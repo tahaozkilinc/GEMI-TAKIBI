@@ -1,9 +1,7 @@
 name: Gemi takibi
 
 on:
-  schedule:
-    # 4 saatte bir. Yalnizca OTOMATIK degiskeni "acik" ise calisir.
-    - cron: "17 */4 * * *"
+  # Duzenli calisma Supabase zamanlayicisindadir (supabase/zamanlayici.sql). Buradan yalnizca elle calisir.
   workflow_dispatch:
     inputs:
       mod:
@@ -20,9 +18,7 @@ concurrency:
 
 jobs:
   calistir:
-    if: github.event_name != 'schedule' || vars.OTOMATIK == 'acik'
     runs-on: ubuntu-latest
-    # Ayda en fazla 186 zamanli calisma x 10 dakika = 1860 dakika (sinir 2000).
     timeout-minutes: 10
     steps:
       # AIS verisi yalnizca sirket ici kullanilabilir; herkese acik depoda
