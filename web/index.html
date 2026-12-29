@@ -70,7 +70,8 @@ main { grid-template-columns: minmax(0, 1fr); max-width: 1440px; margin: 0 auto;
 .kutu { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 8px; padding: 16px; min-width: 0; }
 #harita { display: block; width: 100%; height: auto; }
 #harita .kara { fill: var(--kara); stroke: var(--kiyi); stroke-width: .8; }
-#harita text { fill: var(--yazi); font-size: 15px; paint-order: stroke; stroke: var(--yuzey); stroke-width: 3px; }
+#harita text { fill: var(--yazi); paint-order: stroke; stroke: var(--yuzey); stroke-width: 3px; }
+#harita line { stroke: var(--soluk); stroke-width: 1; }
 #harita text.yok { fill: var(--soluk); }
 #harita .nokta { fill: var(--mavi); stroke: var(--yuzey); stroke-width: 2; }
 #harita .sifir { fill: var(--yuzey); stroke: var(--mavi); stroke-width: 2; }
@@ -85,27 +86,34 @@ main { grid-template-columns: minmax(0, 1fr); max-width: 1440px; margin: 0 auto;
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-weight: 600; color: var(--soluk); font-size: 13.5px; }
 th, td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
-td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
-#limanlar button { background: none; border: 0; padding: 0; min-height: 0; text-align: left; }
-#limanlar button:hover { text-decoration: underline; }
+td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 20px; }
+#limanlar td.sag:last-child, #limanlar th.sag:last-child { padding-right: 0; }
+#limanlar th, #limanlar td { padding-top: 5px; padding-bottom: 5px; }
+#limanlar button { background: none; border: 0; padding: 0; min-height: 24px; text-align: left; }
+#limanlar tr[data-liman] { cursor: pointer; }
+#limanlar tr[data-liman]:hover button { text-decoration: underline; }
 #limanlar tr.secili td { background: color-mix(in srgb, var(--mavi) 14%, transparent); }
-#limanlar .bolge td { font-weight: 650; padding-top: 14px; }
-.cubuk { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--mavi); min-width: 2px; }
+#limanlar .bolge td { font-weight: 650; padding-top: 11px; }
+.cubuk { display: block; margin-top: 7px; height: 10px; border-radius: 0 4px 4px 0; background: var(--mavi); min-width: 2px; }
 
 .kaydir { overflow-x: auto; }
-.liste { min-width: 1120px; }
-#liman-ozeti { min-width: 640px; }
-.liste th { padding: 7px 10px 7px 0; white-space: nowrap; }
-#gemiler th { padding: 0 10px 0 0; }
+.liste td, .liste th { padding-right: 18px; }
+.z { white-space: nowrap; }
+.liste th { padding: 7px 18px 7px 0; white-space: nowrap; }
+.liste td.sag { padding-right: 18px; }
+#gemiler th { padding: 0 18px 0 0; }
 .liste th button { background: none; border: 0; padding: 7px 0; min-height: 0; font-weight: 600; color: inherit; text-align: inherit; }
 .liste th[aria-sort] button { color: var(--yazi); text-decoration: underline; text-underline-offset: 4px; }
 .liste td:first-child { font-weight: 600; }
+@media (min-width: 1041px) { .liste .gemi-adi { white-space: nowrap; } }
 .alt { display: block; font-weight: 400; font-size: 13px; color: var(--soluk); }
 .isaretli { border-left: 3px solid var(--uyari); padding-left: 7px; }
 .sekmeler { display: flex; gap: 4px; margin-right: auto; }
 .sekmeler button { border-color: transparent; background: none; }
 .sekmeler button[aria-pressed=true] { background: var(--zemin); border-color: var(--kenar); font-weight: 650; }
-.gemi-adi { background: none; border: 0; padding: 0; min-height: 0; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--kenar); text-underline-offset: 3px; }
+.baslik-satiri { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-bottom: 10px; }
+.baslik-satiri h2 { margin: 0; scroll-margin-top: 14px; }
+.gemi-adi { background: none; border: 0; padding: 0; min-height: 24px; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--kenar); text-underline-offset: 3px; }
 dialog { color: var(--yazi); background: var(--yuzey); border: 1px solid var(--kenar); border-radius: 8px; padding: 20px; width: min(660px, calc(100vw - 24px)); max-height: 86vh; }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
 dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6px 0; display: flex; gap: 14px; justify-content: space-between; align-items: start; }
@@ -120,23 +128,36 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
 #olaylar li { display: grid; grid-template-columns: 110px 190px 1fr; gap: 2px 14px; padding: 7px 0; border-bottom: 1px solid var(--cizgi); }
 .yukleniyor { opacity: .55; }
 
-@media (max-width: 900px) { .ust { grid-template-columns: minmax(0, 1fr); } }
+/* Dar ekranda genis tablolar karta donusur; bilinmeyen alanlar yer kaplamaz. */
+@media (max-width: 1040px) {
+  .liste thead { display: none; }
+  .liste { display: block; }
+  .liste tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 28px; }
+  .liste tr { display: block; padding: 11px 0; border-bottom: 1px solid var(--kenar); }
+  .liste td, .liste td.sag { display: grid; grid-template-columns: 94px minmax(0, 1fr); gap: 10px; border: 0; padding: 2px 0; text-align: left; white-space: normal; }
+  .liste td::before { content: attr(data-ad); color: var(--soluk); }
+  .liste td:first-child { display: block; font-size: 16.5px; padding-bottom: 3px; }
+  .liste td:first-child::before { content: none; }
+  .liste td.bilinmez { display: none; }
+  .liste .alt .z { white-space: normal; }
+  .liste .alt { display: inline; margin-left: 6px; }
+  .liste td:first-child .alt, .liste .alt + .alt { display: block; margin: 0; }
+}
+@media (max-width: 760px) { .ust { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {
   header, main { padding-left: 14px; padding-right: 14px; }
-  header h1 { flex-basis: 100%; } header { gap: 6px 8px; } header .soluk { font-size: 13.5px; }
-  .sayilar { gap: 12px 28px; } .sayilar dd { font-size: 25px; }
-  .suzgec input[type=search] { flex-basis: 100%; max-width: none; }
-  .sekmeler { flex-basis: 100%; order: 3; } .sekmeler button { flex: 1; }
-  #harita text { font-size: 21px; }
-  .liste, #liman-ozeti { min-width: 0; }
-  .liste thead { display: none; }
-  .liste, .liste tbody, .liste tr { display: block; }
-  .liste tr { padding: 12px 0; border-bottom: 1px solid var(--kenar); }
-  .liste td { display: grid; grid-template-columns: 116px 1fr; gap: 10px; border: 0; padding: 2px 0; text-align: left; }
-  .liste td::before { content: attr(data-ad); color: var(--soluk); }
-  .liste td:first-child { display: block; font-size: 17px; padding-bottom: 5px; }
-  .liste td:first-child::before { content: none; }
-  #olaylar li { grid-template-columns: 1fr; }
+  main { padding-top: 14px; } main, .bolum { gap: 16px; }
+  header { gap: 4px 8px; padding-top: 9px; padding-bottom: 9px; }
+  header h1 { flex: 1; font-size: 17px; }
+  header #guncelleme { order: 1; flex-basis: 100%; font-size: 13.5px; }
+  .sekmeler { flex-basis: 100%; order: 2; } .sekmeler button { flex: 1; min-height: 42px; }
+  .suzgec { gap: 8px; } .suzgec select { flex: 1 1 40%; min-width: 0; }
+  .suzgec input[type=search] { flex-basis: 100%; max-width: none; font-size: 16px; }
+  .sayilar { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px 14px; }
+  .sayilar dd { font-size: 21px; } .sayilar dt { font-size: 13px; line-height: 1.25; }
+  .kutu { padding: 13px; }
+  #limanlar button { min-height: 32px; } #limanlar td { vertical-align: middle; padding-top: 2px; padding-bottom: 2px; } #limanlar .cubuk { margin-top: 0; } .gemi-adi { min-height: 34px; }
+  #olaylar li { grid-template-columns: auto 1fr; } #olaylar li > :last-child { grid-column: 1 / -1; }
 }
 </style>
 </head>
@@ -148,17 +169,17 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
   <form id="ayar-formu" hidden>
     <label>Proje adresi <span class="soluk">Supabase Project URL</span>
       <input name="adres" type="url" required placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
-    <label>Publishable key <span class="soluk">sb_publishable_ ile baslar. Secret key'i buraya yazmayin.</span>
+    <label>Publishable key <span class="soluk">sb_publishable_ ile başlar. Secret key'i buraya yazmayın.</span>
       <input name="anahtar" required autocomplete="off" spellcheck="false"></label>
     <button class="ana">Kaydet ve devam et</button>
     <p class="mesaj" role="alert"></p>
   </form>
   <form id="giris-formu" hidden>
     <label>E-posta <input name="eposta" type="email" required autocomplete="username"></label>
-    <label>Sifre <input name="sifre" type="password" required autocomplete="current-password"></label>
-    <button class="ana">Giris yap</button>
+    <label>Şifre <input name="sifre" type="password" required autocomplete="current-password"></label>
+    <button class="ana">Giriş yap</button>
     <p class="mesaj" role="alert"></p>
-    <button type="button" class="baglanti" id="ayar-degistir">Baglanti ayarlarini degistir</button>
+    <button type="button" class="baglanti" id="ayar-degistir">Bağlantı ayarlarını değiştir</button>
   </form>
 </section>
 
@@ -166,75 +187,75 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
   <header>
     <h1>Karadeniz Gemi Takibi</h1>
     <span class="soluk" id="guncelleme"></span>
-    <nav class="sekmeler" aria-label="Gorunum">
-      <button id="sekme-simdi" aria-pressed="true">Simdi</button>
-      <button id="sekme-gecmis" aria-pressed="false">Gecmis</button>
+    <nav class="sekmeler" aria-label="Görünüm">
+      <button id="sekme-simdi" aria-pressed="true">Şimdi</button>
+      <button id="sekme-gecmis" aria-pressed="false">Geçmiş</button>
     </nav>
     <button id="yenile">Yenile</button>
-    <button id="cikis">Cikis</button>
+    <button id="cikis">Çıkış</button>
   </header>
   <main>
     <p class="serit" id="uyari" role="status" hidden></p>
     <div class="suzgec">
-      <select id="s-bolge" aria-label="Bolge"></select>
+      <select id="s-bolge" aria-label="Bölge"></select>
       <select id="s-liman" aria-label="Liman"></select>
-      <input id="s-ara" type="search" placeholder="Gemi, IMO, urun veya varis ara" aria-label="Ara">
-      <label><input id="s-tr" type="checkbox"> Yalniz Turkiye varisli</label>
-      <select id="s-sure" aria-label="Donem" hidden>
-        <option value="7">Son 7 gun</option><option value="30" selected>Son 30 gun</option>
-        <option value="90">Son 90 gun</option><option value="">Tum kayitlar</option>
+      <input id="s-ara" type="search" placeholder="Gemi, IMO, ürün veya varış ara" aria-label="Ara">
+      <label><input id="s-tr" type="checkbox"> Yalnız Türkiye varışlı</label>
+      <select id="s-sure" aria-label="Dönem" hidden>
+        <option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option>
+        <option value="90">Son 90 gün</option><option value="">Tüm kayıtlar</option>
       </select>
       <select id="s-durum" aria-label="Durum" hidden>
-        <option value="">Ayrilan ve limanda olan</option><option value="not.is.null">Yalniz ayrilanlar</option>
-        <option value="is.null">Yalniz hala limanda</option>
+        <option value="">Ayrılan ve limanda olan</option><option value="not.is.null">Yalnız ayrılanlar</option>
+        <option value="is.null">Yalnız hâlâ limanda</option>
       </select>
-      <button id="temizle" hidden>Suzgeci temizle</button>
+      <button id="temizle" hidden>Süzgeci temizle</button>
     </div>
     <div id="simdi" class="bolum">
     <dl class="sayilar" id="sayilar"></dl>
     <div class="ust">
       <section class="kutu">
         <h2>Bekleyen gemiler haritada</h2>
-        <svg id="harita" viewBox="0 0 702 738" role="group" aria-label="Limanlardaki bekleyen gemi sayilari"></svg>
+        <svg id="harita" viewBox="0 0 702 738" role="group" aria-label="Limanlardaki bekleyen gemi sayıları"></svg>
         <p class="gosterge">
-          <span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="var(--mavi)"/></svg>Bekleyen var (buyukluk: gemi sayisi)</span>
-          <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--mavi)" stroke-width="2"/></svg>Sinyal var, bekleyen gorulmedi</span>
+          <span><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="var(--mavi)"/></svg>Bekleyen var (büyüklük: gemi sayısı)</span>
+          <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--mavi)" stroke-width="2"/></svg>Sinyal var, bekleyen görülmedi</span>
           <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--soluk)" stroke-width="1.5" stroke-dasharray="3 2.5"/></svg>Veri yok</span>
         </p>
       </section>
       <section class="kutu">
         <h2>Limanlar</h2>
         <table id="limanlar"><thead><tr><th>Liman</th><th class="sag">Bekleyen</th><th style="width:34%"></th><th class="sag">En uzun</th></tr></thead><tbody></tbody></table>
-        <p class="gosterge">Veri yok, limanda gemi olmadigi anlamina gelmez; o bolgeden sinyal alinamamistir.</p>
+        <p class="gosterge">Veri yok, limanda gemi olmadığı anlamına gelmez; o bölgeden sinyal alınamamıştır.</p>
       </section>
     </div>
     <section class="kutu">
-      <h2 id="gemi-baslik"></h2>
+      <div class="baslik-satiri"><h2 id="gemi-baslik"></h2><button class="baglanti" id="tum-limanlar" hidden>Tüm limanları göster</button></div>
       <div class="kaydir"><table id="gemiler" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
       <button id="gemi-daha" hidden></button>
       <p class="bos" id="gemi-bos" hidden></p>
-      <p class="gosterge">Bekleme suresi, geminin ilk goruldugu andan son sinyale kadardir; gercek sure daha uzun olabilir. Urun ve tonaj line-up dosyalarindan gelir.</p>
+      <p class="gosterge">Bekleme süresi, geminin ilk görüldüğü andan son sinyale kadardır; gerçek süre daha uzun olabilir. Dar ekranda bilinmeyen bilgiler yazılmaz. Ürün ve tonaj line-up dosyalarından gelir.</p>
     </section>
     <section class="kutu">
-      <h2>Son 7 gunun olaylari</h2>
+      <h2>Son 7 günün olayları</h2>
       <ul id="olaylar"></ul>
-      <p class="bos" id="olay-bos" hidden>Bu secimde olay yok.</p>
-      <button id="olay-daha" hidden>Daha fazla goster</button>
+      <p class="bos" id="olay-bos" hidden>Bu seçimde olay yok.</p>
+      <button id="olay-daha" hidden>Daha fazla göster</button>
     </section>
     </div>
     <div id="gecmis" class="bolum" hidden>
       <section class="kutu">
-        <h2 id="gecmis-baslik">Liman ugrayislari</h2>
+        <h2 id="gecmis-baslik">Liman uğrayışları</h2>
         <div class="kaydir"><table id="seferler" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
         <p class="bos" id="gecmis-bos" hidden></p>
-        <button id="gecmis-daha" hidden>Daha fazla goster</button>
-        <p class="gosterge">Yalnizca limanda duran gemiler yazilir; durmadan gecenler yazilmaz. Program 4 saatte bir baktigi icin zamanlar bu kadar kayabilir. Sureler en az degerdir.</p>
+        <button id="gecmis-daha" hidden>Daha fazla göster</button>
+        <p class="gosterge">Yalnızca limanda duran gemiler yazılır; durmadan geçenler yazılmaz. Program 4 saatte bir baktığı için zamanlar bu kadar kayabilir. Süreler en az değerdir. Dar ekranda bilinmeyen bilgiler yazılmaz.</p>
       </section>
       <section class="kutu">
-        <h2>Limanlarin son 30 gunu</h2>
+        <h2>Limanların son 30 günü</h2>
         <div class="kaydir"><table id="liman-ozeti" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
-        <p class="bos" id="ozet-bos" hidden>Henuz gecmis kaydi yok.</p>
-        <p class="gosterge">Ortanca: gemilerin yarisi daha az, yarisi daha cok bekledi. Gelis ani bilinmeyen gemiler sureye katilmaz. Bu tablo aramadan ve donem seciminden etkilenmez.</p>
+        <p class="bos" id="ozet-bos" hidden>Henüz geçmiş kaydı yok.</p>
+        <p class="gosterge">Ortanca: gemilerin yarısı daha az, yarısı daha çok bekledi. Geliş anı bilinmeyen gemiler süreye katılmaz. Bu tablo aramadan ve dönem seçiminden etkilenmez.</p>
       </section>
     </div>
   </main>
@@ -252,21 +273,17 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
 const $ = (id) => document.getElementById(id);
 const KIYI = "M11.2 679.4L7.6 679.7L6.6 683.1L5.2 683.5L2.9 681.1L2.7 678.7L8.5 678.9L7.1 676.2L8.5 675.8ZM32.7 653.2L30.3 648.6L34.5 651.1L35.4 654.0L36.9 653.5L36.9 657.3L32.7 658.4L31.2 657.3ZM29.4 648.1L27.1 646.8L25.1 643.0L28.5 642.8L30.1 647.0ZM17.8 633.6L15.3 634.4L15.7 637.7L14.4 636.0L14.8 631.6ZM0.0 616.0L3.5 613.5L7.1 612.8L0.0 620.2ZM31.2 613.3L29.4 615.3L26.2 615.3L22.3 611.2L17.5 613.4L16.7 609.6L20.1 606.4L25.1 605.2L28.2 605.5L33.6 609.1L32.7 606.7L38.1 607.5L36.5 608.8L37.8 611.6ZM22.0 562.0L23.3 562.7L23.9 566.2L21.6 565.0ZM14.9 532.8L14.3 529.0L12.7 527.2L10.4 527.8L15.2 534.7L9.8 536.0L0.0 532.7L0.0 526.3L4.1 523.4L0.0 521.7L0.0 511.2L7.1 511.3L6.8 512.6L9.5 514.2L8.0 517.4L14.9 524.0L18.1 531.0L17.4 533.3ZM38.1 738.0L41.9 730.9L42.0 725.9L45.1 724.4L44.7 730.4L42.0 736.0L42.9 738.0ZM89.4 691.6L84.7 702.9L83.5 702.9L81.7 707.0L83.2 707.8L82.9 710.7L78.7 710.3L71.4 719.2L69.4 720.6L67.3 719.1L66.4 716.8L68.3 708.9L65.1 704.5L69.0 702.1L70.6 697.5L74.6 693.6L88.8 686.6ZM54.6 689.7L52.6 691.3L50.4 688.1L48.9 689.3L48.3 685.6L50.7 685.2L52.6 689.4ZM73.2 680.8L71.5 682.3L72.4 681.1L68.5 679.4L69.7 677.0L72.9 675.2L70.9 677.4L73.3 676.5ZM40.8 679.8L42.4 677.1L44.2 678.8L42.8 680.4ZM43.5 665.3L40.8 668.4L37.2 667.5L34.8 668.8L33.9 673.3L31.5 671.0L31.9 668.1L34.5 667.9L42.3 660.5L47.4 659.5L50.7 662.2ZM66.4 437.1L60.2 438.9L58.2 435.7L61.7 434.2L67.0 435.4ZM367.5 735.0L363.0 738.0L357.5 738.0L368.3 732.5ZM420.0 733.9L423.1 729.2L421.2 723.0L424.4 722.9L429.0 713.9L427.8 708.7L420.8 694.8L432.0 681.7L438.4 677.8L439.5 674.5L438.4 665.9L434.3 660.2L431.0 658.4L421.5 667.5L416.2 668.1L413.1 670.8L412.8 669.6L411.6 672.9L414.0 672.0L414.6 670.0L417.3 670.8L413.5 673.2L412.9 675.2L416.7 671.6L413.5 677.8L410.6 678.8L407.7 677.2L407.2 678.1L409.5 679.0L405.7 678.2L401.4 681.5L385.4 670.8L381.8 670.8L382.1 669.6L376.1 665.0L372.7 665.2L366.6 667.9L354.4 678.8L350.1 685.6L345.7 689.2L345.7 694.3L342.3 695.8L340.5 701.2L339.3 696.6L336.6 695.1L333.5 700.2L329.4 703.1L328.6 705.8L326.8 702.4L322.6 706.3L318.5 704.5L305.3 705.8L302.3 709.0L295.8 707.8L289.8 712.4L284.0 711.2L270.6 703.3L259.0 684.8L255.4 681.2L246.5 678.6L243.0 675.5L227.3 667.9L225.6 665.5L208.0 662.6L200.8 663.0L196.9 660.5L193.2 663.7L191.8 667.1L191.8 682.3L187.6 689.9L189.6 693.5L185.5 700.4L184.3 701.6L183.6 697.5L177.9 695.5L173.7 696.1L171.6 699.6L168.9 698.5L166.3 700.9L159.3 702.9L157.1 705.6L154.4 704.2L152.4 706.6L150.3 703.3L151.1 702.8L148.5 702.9L150.3 702.1L141.3 700.2L140.9 698.0L138.2 700.0L127.1 690.5L128.6 689.3L127.1 685.6L128.3 684.4L127.9 680.8L123.5 681.1L124.7 676.5L128.0 675.9L127.1 674.1L120.2 668.9L116.3 674.1L117.2 676.2L117.8 673.7L118.6 674.5L117.2 677.6L115.4 677.8L116.0 675.7L111.7 672.1L108.2 672.4L107.5 670.9L106.3 672.0L105.8 665.0L105.2 666.3L103.0 664.6L102.2 666.7L100.4 665.9L101.0 665.0L99.0 664.3L98.8 661.0L95.5 662.7L97.6 664.3L96.4 666.6L92.8 665.0L92.8 666.3L91.2 666.2L92.8 664.3L90.3 663.2L89.9 668.0L91.9 670.8L89.2 670.8L80.6 680.1L78.0 680.1L77.2 677.8L80.5 677.8L82.9 675.4L81.1 675.7L80.7 672.6L80.3 673.8L77.5 672.7L84.1 670.9L82.6 669.2L83.8 667.5L84.7 668.8L84.2 666.0L75.4 669.6L66.7 668.6L65.1 670.4L64.6 674.5L59.4 672.9L55.8 674.9L51.4 673.3L50.7 671.3L53.3 671.4L54.8 668.8L61.9 668.1L63.4 665.6L68.5 667.1L74.5 665.3L80.2 667.1L81.4 665.5L79.3 664.3L79.3 662.6L81.4 661.8L79.9 659.3L81.7 658.4L80.8 657.7L85.9 658.1L86.2 659.3L85.9 657.3L87.1 657.7L88.3 654.0L89.7 654.7L93.4 651.8L84.5 651.8L83.8 653.2L78.4 651.9L69.4 654.4L60.0 654.2L59.8 655.6L54.3 652.3L52.5 652.3L51.9 654.4L51.6 652.3L49.5 653.2L48.6 656.4L46.7 656.2L45.1 650.3L48.0 647.4L46.5 647.4L46.2 646.6L49.2 646.6L49.2 644.5L50.1 646.2L51.9 644.9L55.3 648.6L59.9 646.5L58.3 642.4L60.9 642.1L60.4 643.3L61.9 642.0L61.0 640.2L62.1 637.5L59.4 637.6L57.7 640.2L57.4 637.9L55.5 638.9L56.7 634.4L55.8 633.4L54.7 635.7L52.5 634.6L52.5 632.1L54.3 630.6L53.0 629.2L49.2 631.7L49.6 632.9L45.9 633.8L43.5 632.6L45.0 629.7L44.9 625.4L42.9 626.0L44.3 618.2L35.6 614.1L46.1 609.3L45.6 602.1L47.2 598.3L45.6 594.7L41.3 594.8L34.0 590.1L29.5 591.9L27.9 586.1L25.3 584.1L24.6 581.0L19.1 581.8L17.3 587.8L16.1 585.3L15.7 586.7L14.2 585.2L14.0 583.2L9.5 580.8L9.5 582.0L8.3 578.3L6.8 580.3L1.5 577.6L4.7 574.6L4.1 571.8L5.3 571.3L5.0 573.8L8.1 574.9L8.0 573.4L12.1 572.0L11.0 568.4L12.7 569.6L13.7 568.0L10.6 565.6L8.2 566.7L8.9 564.7L6.5 555.9L8.9 553.4L13.4 554.8L18.9 562.8L19.5 565.9L17.0 566.3L17.0 568.9L18.5 569.7L20.8 575.6L21.9 574.5L20.7 570.9L22.0 568.2L26.1 572.5L35.7 569.2L39.0 569.9L42.3 566.8L36.1 566.3L32.3 567.9L30.6 564.3L28.5 563.3L27.0 561.4L30.3 563.5L27.9 561.1L28.5 558.2L26.1 558.2L22.8 554.8L24.3 554.0L22.8 550.7L27.1 548.7L30.9 549.9L32.3 547.8L30.6 545.0L32.4 544.2L33.4 545.6L33.3 543.3L37.9 540.8L36.9 540.5L36.9 537.6L29.2 539.2L26.6 537.0L27.0 532.7L26.1 532.7L29.5 530.2L29.6 528.5L23.6 522.2L22.8 518.2L18.0 517.5L19.6 514.9L19.1 516.2L20.7 517.0L20.6 515.6L27.0 510.0L26.4 508.0L32.0 504.7L32.4 499.5L0.0 505.9L0.0 473.5L2.2 474.3L4.9 472.8L8.5 467.5L9.1 462.4L13.2 461.2L23.5 449.8L34.7 450.7L39.3 446.9L47.7 445.9L49.5 449.2L48.0 449.6L55.0 454.7L69.8 454.8L73.9 450.8L69.9 450.4L65.1 444.2L68.5 441.8L80.5 445.5L74.8 450.0L76.6 452.0L94.3 449.8L107.0 452.1L112.9 449.8L125.1 452.0L126.8 448.4L129.5 448.0L125.8 445.1L119.2 445.7L113.0 442.6L113.8 440.8L122.3 435.3L135.2 434.0L140.1 431.5L141.2 432.8L144.4 430.4L147.4 432.5L164.1 429.9L163.7 428.5L156.9 429.1L152.1 427.0L139.5 428.6L136.7 424.5L134.0 425.4L135.8 423.7L134.5 421.8L124.1 415.1L123.2 412.2L125.6 409.4L126.9 405.5L125.9 404.8L130.3 400.0L161.7 405.1L172.8 405.4L179.2 401.1L203.3 409.2L220.8 408.5L227.9 402.7L229.1 397.2L228.4 395.0L261.6 377.3L266.1 370.8L272.1 369.5L281.4 363.6L295.2 361.1L312.7 352.9L372.8 357.2L381.3 353.5L383.9 348.1L387.2 348.4L389.8 352.2L393.7 351.4L395.7 352.6L391.3 353.6L390.2 358.3L395.4 365.3L396.0 368.3L399.3 371.1L411.5 376.2L428.2 369.8L426.9 371.5L426.3 375.2L428.9 370.3L432.0 371.9L436.0 378.1L436.0 386.3L447.4 398.6L449.9 399.6L452.8 398.2L457.3 391.5L463.3 392.0L473.3 396.3L475.3 399.4L475.7 403.1L479.9 405.2L487.1 405.6L497.0 411.8L500.6 411.0L504.2 405.6L505.3 407.1L508.3 406.6L508.4 410.4L513.3 415.1L529.6 417.0L532.4 418.9L541.5 418.4L545.8 415.4L549.3 416.7L557.7 411.7L569.1 409.2L573.7 411.0L580.6 407.3L583.3 407.9L589.4 413.5L593.8 413.0L601.0 416.7L605.6 415.1L609.4 418.4L611.9 418.6L626.0 411.0L630.1 411.5L636.2 408.1L641.9 402.1L646.1 402.6L666.6 391.2L676.5 376.0L679.2 374.3L683.4 364.7L682.6 353.6L678.6 347.2L675.6 333.0L673.8 330.6L671.4 315.6L668.1 309.6L659.4 305.9L656.1 306.3L650.5 294.6L646.6 295.0L643.2 290.2L631.6 288.9L623.1 284.3L620.3 285.5L615.2 274.9L602.7 269.6L599.8 264.3L593.2 259.9L576.2 240.2L566.8 232.6L560.8 225.1L555.4 222.9L551.1 217.6L543.9 214.1L527.4 210.8L520.6 202.5L520.3 200.5L517.2 200.1L512.3 192.6L508.1 190.2L510.0 193.9L509.1 195.9L495.8 193.9L490.2 189.1L486.8 181.9L487.4 179.4L482.4 174.5L466.9 167.4L460.9 167.8L455.4 162.8L467.0 160.0L472.3 157.0L471.6 154.8L464.7 156.5L463.3 152.7L464.1 152.1L465.3 155.2L467.3 152.0L464.4 150.7L459.4 154.4L461.0 150.5L466.6 147.4L480.1 153.9L478.6 157.7L476.8 158.3L477.4 159.7L488.0 157.7L481.6 156.0L480.9 154.4L489.2 154.3L490.7 155.6L496.7 151.8L496.1 154.0L500.3 154.1L500.6 155.2L498.8 156.0L499.9 156.6L501.8 154.0L506.0 155.9L504.7 153.6L507.2 149.9L505.4 150.7L504.8 146.6L506.6 147.0L504.1 145.0L504.7 140.2L501.8 137.5L501.3 138.8L503.0 140.0L501.8 140.8L502.1 146.6L501.1 148.9L499.7 148.1L500.1 135.9L501.4 133.9L500.9 135.5L503.4 137.4L504.8 136.7L503.2 133.9L510.3 128.8L515.2 112.8L522.1 110.5L519.3 112.5L521.1 112.5L519.7 116.3L521.4 117.2L517.9 124.0L519.6 125.0L525.0 110.4L525.2 106.8L528.7 105.5L536.6 111.7L542.4 112.0L542.9 107.7L531.0 100.9L529.7 97.6L523.2 91.3L517.0 90.0L518.7 91.9L517.6 92.7L513.7 89.3L510.3 85.4L506.3 73.4L511.3 76.6L517.1 77.0L529.8 70.1L531.6 73.4L543.1 74.8L543.5 72.2L540.4 70.1L536.6 69.3L534.4 71.5L534.0 68.7L536.0 64.0L538.7 62.3L542.1 63.1L553.1 60.4L565.0 52.0L574.0 53.2L575.0 48.9L578.8 47.1L576.2 46.3L574.0 48.7L572.7 45.1L574.1 41.7L573.3 38.4L565.6 36.8L559.3 38.8L559.0 42.6L555.0 44.2L542.1 45.9L542.8 47.1L538.8 45.5L542.4 40.9L551.9 39.3L553.4 36.7L552.2 38.5L542.1 40.2L536.6 46.0L527.7 47.5L522.6 52.4L523.5 49.5L521.0 48.0L505.1 49.6L499.4 48.6L495.1 51.8L488.7 61.1L483.9 57.8L467.5 66.0L467.9 67.4L463.8 75.8L462.7 75.0L463.9 75.4L465.3 70.5L460.6 67.2L447.6 70.6L443.4 74.4L442.3 77.6L438.4 73.9L425.7 74.8L407.7 87.1L402.9 91.9L393.3 106.3L385.4 109.3L388.1 105.5L395.0 103.0L401.2 93.9L401.4 92.3L399.9 93.7L397.9 92.9L398.7 87.8L395.6 86.2L394.4 83.3L393.5 84.4L395.4 90.2L390.9 96.1L387.5 98.9L381.5 98.9L377.9 104.0L380.7 118.4L384.3 126.6L400.8 151.7L408.9 156.3L417.6 153.6L422.7 145.7L423.8 145.8L423.7 149.2L429.4 152.2L435.2 146.6L442.5 145.4L443.2 147.4L451.6 147.4L453.5 149.5L455.7 148.4L458.1 152.9L452.1 153.2L451.6 156.5L449.3 157.7L448.0 165.0L450.0 168.5L449.4 170.0L441.8 171.4L439.9 173.5L432.2 171.1L429.8 174.1L423.4 174.5L417.2 168.3L408.4 167.2L404.1 170.3L403.8 172.5L405.3 173.7L402.6 174.1L402.3 177.4L400.2 175.8L397.4 176.5L395.6 179.1L393.0 179.9L389.7 186.4L384.1 183.5L375.5 184.8L364.2 189.4L360.5 193.6L356.8 201.3L354.2 201.3L346.8 208.5L339.6 211.1L326.7 208.5L323.8 204.2L321.1 204.6L314.8 199.4L323.5 196.8L321.1 195.9L322.5 192.1L321.1 186.9L325.1 181.7L325.6 178.1L322.0 167.0L315.8 162.6L309.8 164.6L294.0 152.7L286.5 152.3L283.6 154.8L280.5 154.8L277.0 153.6L275.7 149.5L282.8 142.7L290.9 140.3L292.6 136.2L306.1 129.4L305.8 126.9L310.1 128.8L319.6 122.7L321.7 123.5L325.6 121.1L328.8 122.4L328.8 119.1L332.5 118.2L325.6 117.0L326.8 115.2L326.0 109.9L326.9 108.6L325.3 105.3L321.8 106.7L322.9 108.8L320.6 109.2L321.1 111.2L317.0 110.8L314.1 107.8L311.2 108.3L312.3 106.1L307.8 106.3L308.7 100.6L306.1 104.8L303.8 105.8L299.4 103.8L299.2 106.3L288.2 105.9L276.6 109.4L266.0 106.3L265.1 103.4L266.3 101.7L260.2 101.4L256.7 98.0L255.3 98.5L249.5 94.8L249.4 97.3L245.1 96.5L244.3 94.9L245.7 93.5L253.1 92.9L257.2 90.4L254.9 87.1L243.5 84.0L240.9 85.3L240.8 88.2L232.9 78.7L236.2 81.3L243.8 80.7L268.5 86.1L272.1 85.3L273.6 81.4L282.9 75.0L269.3 80.3L265.4 77.6L260.9 80.4L259.7 77.6L255.5 76.3L251.9 68.5L251.7 66.0L254.9 59.1L254.3 57.6L251.7 56.7L253.5 53.4L248.6 52.4L250.0 48.4L247.7 46.0L247.1 42.8L243.9 41.0L243.2 38.5L242.5 40.8L246.0 42.4L246.4 46.6L249.0 48.4L247.4 53.5L252.2 54.1L250.1 57.4L251.3 58.6L253.1 57.8L252.1 62.4L248.6 65.6L250.4 69.7L249.8 75.4L232.3 76.3L232.2 74.2L237.8 65.2L232.9 69.3L230.0 66.0L232.8 70.8L228.9 76.3L225.5 77.9L217.6 76.3L201.5 80.8L199.9 83.0L201.8 87.2L200.7 90.2L198.1 93.1L195.4 93.3L196.7 96.0L188.4 109.2L172.8 124.8L172.4 120.5L170.9 125.1L166.4 123.2L164.7 127.7L163.5 125.2L163.8 130.5L161.8 128.1L158.1 129.8L158.1 131.7L160.6 133.9L155.1 137.1L154.6 134.0L152.8 132.2L153.3 127.1L150.7 124.7L151.5 126.7L150.3 128.9L150.9 131.4L149.3 132.5L148.8 140.5L151.3 141.3L153.9 139.6L149.5 145.3L151.0 147.5L151.7 145.5L154.2 147.8L155.0 145.5L155.7 146.2L156.0 148.3L154.8 149.1L156.1 154.7L154.9 159.7L150.3 161.0L153.6 164.3L152.0 167.0L149.7 183.0L147.5 184.8L129.7 186.9L122.9 192.7L121.8 189.3L129.0 185.8L129.0 183.6L127.1 181.5L127.4 183.6L125.5 184.1L124.8 182.1L125.2 177.3L127.7 175.8L122.1 173.3L117.1 177.4L117.0 181.0L120.8 184.4L119.6 185.2L120.5 188.1L114.0 190.8L113.4 195.0L117.1 194.3L119.0 192.2L118.4 191.0L121.4 191.9L122.3 193.5L120.2 195.9L121.8 192.8L119.3 193.0L113.0 198.0L113.9 195.9L112.2 196.4L112.5 198.2L113.6 198.8L111.1 199.9L113.0 200.9L112.3 206.1L119.6 196.8L116.0 204.4L106.9 215.0L108.5 223.9L106.7 224.7L108.5 234.2L104.6 245.9L104.1 257.6L105.5 261.7L104.4 265.2L99.8 272.0L93.1 268.3L85.9 269.5L83.0 272.2L79.8 280.0L74.8 281.9L76.6 283.9L73.9 292.1L74.8 297.5L74.3 311.4L67.3 311.1L66.6 313.5L67.6 314.3L62.7 316.3L63.6 320.5L58.8 320.1L55.0 325.2L55.5 328.3L55.8 326.3L57.7 327.9L59.0 326.4L62.7 326.5L63.7 328.9L66.7 329.1L65.7 330.0L66.5 333.0L69.4 333.7L69.7 335.3L68.3 338.5L78.4 349.7L81.0 360.2L78.0 360.8L77.8 364.7L84.0 377.3L95.9 387.2L118.9 398.0L127.0 399.2L127.3 401.4L124.7 404.1L126.0 406.2L124.7 410.0L122.4 412.1L122.3 413.8L115.1 416.3L105.1 415.3L104.1 410.0L102.2 408.9L103.7 411.8L102.7 414.6L98.1 411.4L86.2 408.9L79.6 411.6L76.4 415.7L67.5 413.2L58.1 414.6L55.8 417.5L53.7 424.1L47.7 431.8L42.9 436.0L37.2 437.3L34.7 440.2L21.2 446.7L17.6 453.2L6.4 462.0L7.7 464.8L0.0 470.6L0.4 465.8L3.2 460.2L0.8 454.1L16.0 444.0L21.2 443.1L27.6 437.9L25.9 434.4L13.4 438.1L10.7 436.9L0.0 437.9L0.0 0.0L702.1 0.0L702.1 738.0L419.8 738.0ZM155.0 138.5L158.6 135.5L172.3 125.3L162.7 134.0L158.3 137.1ZM282.2 110.0L297.5 110.8L300.9 112.5L300.2 113.3ZM236.1 98.2L233.5 95.2L232.8 91.6L235.0 96.2L237.8 98.4L257.6 103.1L261.8 105.0Z";
 const BILINMIYOR = "bilinmiyor";
-const OLAY_ADI = { BEKLEME_BASLADI: "Bekleme basladi", AYRILMA: "Ayrildi", SINYAL_KAYBI: "Sinyal kaybi",
-  DRAFT_ARTISI: "Draft artti", TURKIYE_VARISI: "Turkiye varisi bildirdi" };
-// Haritada yaziya yer acmak icin: [x kaydirma, y kaydirma, hiza]
-const ETIKET = { "Odesa": [-12, -7, "end"], "Chornomorsk": [-12, 13, "end"], "Pivdennyi": [13, 0, "start"],
-  "Izmail": [-4, -14, "middle"], "Reni": [-12, 12, "end"], "Sulina (Tuna girisi)": [13, 5, "start"],
-  "Kavkaz": [13, -9, "start"], "Taman": [-28, 18, "end"], "Novorossiysk": [13, 12, "start"],
-  "Rostov-Azov": [-4, 26, "middle"], "Constanta": [13, 5, "start"], "Varna": [13, 5, "start"], "Burgas": [13, 9, "start"],
-  "Tekirdag": [11, -5, "start"], "Bandirma": [10, 20, "start"], "Samsun": [0, 27, "middle"],
-  "Mersin": [-10, 24, "middle"], "Iskenderun": [0, -16, "middle"] };
-const SUTUNLAR = [["gemi", "Gemi"], ["liman", "Liman"], ["bekleme_saat", "Bekleme", 1], ["urun", "Urun"],
-  ["tonaj", "Tonaj", 1], ["varis", "Varis (AIS)"], ["eta", "ETA (AIS)"], ["draft", "Draft (m)", 1],
+const OLAY_ADI = { BEKLEME_BASLADI: "Bekleme başladı", AYRILMA: "Ayrıldı", SINYAL_KAYBI: "Sinyal kaybı",
+  DRAFT_ARTISI: "Draft arttı", TURKIYE_VARISI: "Türkiye varışı bildirdi" };
+// Haritada liman adinin tercih edilen yeri; cakisirsa baska yer secilir.
+const ETIKET = { "Odesa": "solust", "Chornomorsk": "solalt", "Pivdennyi": "sagust", "Izmail": "ust", "Reni": "end", "Kavkaz": "sagust", "Taman": "end",
+  "Rostov-Azov": "alt", "Bandirma": "sagalt", "Tekirdag": "ust", "Samsun": "alt", "Mersin": "solalt", "Iskenderun": "ust" };
+const SUTUNLAR = [["gemi", "Gemi"], ["liman", "Liman"], ["bekleme_saat", "Bekleme", 1], ["urun", "Ürün"],
+  ["tonaj", "Tonaj", 1], ["varis", "Varış (AIS)"], ["eta", "ETA (AIS)"], ["draft", "Draft (m)", 1],
   ["son_sinyal", "Son sinyal"], ["durum", "Durum"]];
 
 let ayar = oku("gt_ayar"), oturum = oku("gt_oturum"), veri = null, olaylar = [];
-let sirala = { alan: "bekleme_saat", yon: -1 }, olaySiniri = 15, gemiSiniri = 40;
+let sirala = { alan: "bekleme_saat", yon: -1 }, olaySiniri = 15, gemiSiniri = innerWidth <= 700 ? 15 : 40;
 
 function oku(ad) { try { return JSON.parse(localStorage.getItem(ad)); } catch { return null; } }
 function sakla(ad, deger) {
@@ -282,9 +299,36 @@ function el(ad, ozellik = {}, ...cocuk) {
 const sayi = (n) => (typeof n === "number" ? n.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) : n);
 // Arama icin: buyuk/kucuk harf ve Turkce harf farki gozetilmez (MISIR = misir).
 const sade = (x) => String(x ?? "").replace(/\u0131/g, "i").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const tarih = (z) => new Date(z).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const sureGun = (s) => Math.floor(s / 24) + " gun" + (s % 24 ? " " + (s % 24) + " saat" : "");
-const sure = (s) => (s === null ? "" : s < 48 ? sayi(s) + " saat" : sureGun(Math.round(s)));
+// Yil yalnizca 300 gunden eski kayitta yazilir.
+const tarih = (z) => new Date(z).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit",
+  ...(Date.now() - new Date(z) > 300 * 864e5 ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit" }).replace(/\//g, ".").replace(",", "");
+const sure = (s) => { const n = Math.round(s); return s === null ? "" : s < 1 ? "yeni" : n < 48 ? n + " saat" : Math.floor(n / 24) + " gün" + (n % 24 ? " " + (n % 24) + " sa" : ""); };
+const VARIS_KODU = { TRSSX: "Samsun", TRMER: "Mersin", TRISK: "İskenderun", TRTEK: "Tekirdağ", TRBDM: "Bandırma", TRIZM: "İzmir",
+  TRIST: "İstanbul", TRDRC: "Derince", TRGEM: "Gemlik", TRTZX: "Trabzon", TRALI: "Aliağa", TRIZT: "İzmit", ROCND: "Köstence", BGVAR: "Varna",
+  BGBOJ: "Burgas", UAODS: "Odesa", UAIZM: "Izmail", UARNI: "Reni", RUNVS: "Novorossiysk", EGALY: "İskenderiye", EGPSD: "Port Said" };
+// AIS varis kodunun okunur karsiligi; taninmayan metin icin bos.
+function varisAdi(x) {
+  const m = String(x || "").toUpperCase().split(">").pop().trim();
+  return /^(FOR |WAITING )?ORDERS?$/.test(m) ? "varış belli değil" : VARIS_KODU[m.replace(/[^A-Z]/g, "")] || "";
+}
+// Veritabaninda Turkce harf kullanilmaz; ekranda karsiligi yazilir.
+const GORUNEN = {
+  "Turkiye": "Türkiye",
+  "Constanta": "Köstence",
+  "Sulina (Tuna girisi)": "Sulina (Tuna girişi)",
+  "Tekirdag": "Tekirdağ",
+  "Bandirma": "Bandırma",
+  "Iskenderun": "İskenderun",
+  "Kuru yuk": "Kuru yük",
+  "sinyal kaybi": "sinyal kaybı",
+  "sinyal kesikken ayrilmis": "sinyal kesikken ayrılmış",
+  "sinyal kesildi, ayrilis ani bilinmiyor": "sinyal kesildi, ayrılış anı bilinmiyor",
+  "sinyal kesikken yer degistirmis": "sinyal kesikken yer değiştirmiş",
+  "limana girdi": "limana girdi",
+  "sahadan ayrildi": "sahadan ayrıldı",
+  "7 gundur sinyal yok, kayit kapatildi": "7 gündür sinyal yok, kayıt kapatıldı"
+};
+const t = (x) => GORUNEN[x] || x;
 
 /* --- Supabase --- */
 class OturumBitti extends Error {}
@@ -293,7 +337,7 @@ async function istek(yol, secenek = {}) {
   try {
     c = await fetch(ayar.adres + yol, { ...secenek, cache: "no-store",
       headers: { apikey: ayar.anahtar, "Content-Type": "application/json", ...secenek.headers } });
-  } catch { throw new Error("Supabase'e ulasilamadi. Internet baglantinizi ve proje adresini kontrol edin."); }
+  } catch { throw new Error("Supabase'e ulaşılamadı. Internet bağlantınızı ve proje adresini kontrol edin."); }
   return { kod: c.status, tamam: c.ok, govde: await c.json().catch(() => null) };
 }
 async function jetonAl(tur, govde) {
@@ -317,8 +361,8 @@ async function tablo(yol, yinele = true) {
     if (y.kod < 500) throw new OturumBitti();
   }
   if (c.kod === 401) throw new OturumBitti();
-  if (c.kod === 404) throw new Error("Tablolar bulunamadi. tablolar.sql dosyasini Supabase'de yeniden calistirin.");
-  if (!c.tamam) throw new Error("Veri okunamadi (HTTP " + c.kod + ").");
+  if (c.kod === 404) throw new Error("Tablolar bulunamadı. tablolar.sql dosyasını Supabase'de yeniden çalıştırın.");
+  if (!c.tamam) throw new Error("Veri okunamadı (HTTP " + c.kod + ").");
   return c.govde;
 }
 
@@ -326,8 +370,8 @@ async function tablo(yol, yinele = true) {
 function girisGoster(mesaj = "") {
   $("uygulama").hidden = true; $("giris").hidden = false;
   $("ayar-formu").hidden = !!ayar; $("giris-formu").hidden = !ayar;
-  $("giris-aciklama").textContent = ayar ? "Devam etmek icin giris yapin."
-    : "Ilk acilista bir kez baglanti bilgilerini girin. Bu cihazda saklanir.";
+  $("giris-aciklama").textContent = ayar ? "Devam etmek için giriş yapın."
+    : "Ilk açılışta bir kez bağlantı bilgilerini girin. Bu cihazda saklanır.";
   (ayar ? $("giris-formu") : $("ayar-formu")).querySelector(".mesaj").textContent = mesaj;
 }
 function gizliAnahtarMi(a) {
@@ -338,8 +382,8 @@ $("ayar-formu").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target, m = f.querySelector(".mesaj"), anahtar = f.anahtar.value.trim();
   const u = f.adres.value.trim().match(/^https:\/\/[a-z0-9-]+\.supabase\.co(?=\/|$)/i);
-  if (gizliAnahtarMi(anahtar)) { f.anahtar.value = ""; m.textContent = "Bu gizli anahtar. Buraya sb_publishable_ ile baslayani yazin."; return; }
-  if (!u) { m.textContent = "Adres https://xxxx.supabase.co biciminde olmali."; return; }
+  if (gizliAnahtarMi(anahtar)) { f.anahtar.value = ""; m.textContent = "Bu gizli anahtar. Buraya sb_publishable_ ile başlayanı yazın."; return; }
+  if (!u) { m.textContent = "Adres https://xxxx.supabase.co biçiminde olmalı."; return; }
   ayar = { adres: u[0], anahtar }; sakla("gt_ayar", ayar); girisGoster();
 });
 $("ayar-degistir").addEventListener("click", () => {
@@ -353,9 +397,9 @@ $("giris-formu").addEventListener("submit", async (e) => {
   try {
     const c = await jetonAl("password", { email: f.eposta.value.trim(), password: f.sifre.value });
     if (c.tamam) { f.sifre.value = ""; await yukle(); }
-    else if (c.kod === 400) m.textContent = "E-posta veya sifre yanlis.";
-    else if (c.kod === 401) m.textContent = "Publishable key kabul edilmedi. Baglanti ayarlarini kontrol edin.";
-    else m.textContent = "Giris yapilamadi (HTTP " + c.kod + ").";
+    else if (c.kod === 400) m.textContent = "E-posta veya şifre yanlış.";
+    else if (c.kod === 401) m.textContent = "Publishable key kabul edilmedi. Bağlantı ayarlarını kontrol edin.";
+    else m.textContent = "Giriş yapılamadı (HTTP " + c.kod + ").";
   } catch (h) { m.textContent = h.message; }
   d.disabled = false;
 });
@@ -372,13 +416,13 @@ async function yukle() {
     const [izin, panel, olay] = await Promise.all([
       tablo("gt_kullanicilar?select=user_id"), tablo("gt_panel?select=zaman,icerik"),
       tablo("gt_olaylar?select=tur,zaman,liman,ad,mmsi,detay&order=zaman.desc&limit=1000&zaman=gte." + encodeURIComponent(once))]);
-    if (!izin.length) { oturum = null; sakla("gt_oturum", null); girisGoster("Bu hesaba henuz izin verilmemis (KURULUM.txt, Adim 9)."); return; }
+    if (!izin.length) { oturum = null; sakla("gt_oturum", null); girisGoster("Bu hesaba henüz izin verilmemiş (KURULUM.txt, Adım 9)."); return; }
     veri = panel[0] || { zaman: null, icerik: { limanlar: [], gemiler: [] } }; olaylar = olay;
     $("giris").hidden = true; $("uygulama").hidden = false;
     secenekler(); ciz();
   } catch (h) {
-    if (h instanceof OturumBitti) { oturum = null; sakla("gt_oturum", null); girisGoster("Oturum suresi doldu, yeniden giris yapin."); }
-    else if (veri) { uyar(h.message + " Ekrandaki bilgi onceki guncellemeden."); }
+    if (h instanceof OturumBitti) { oturum = null; sakla("gt_oturum", null); girisGoster("Oturum süresi doldu, yeniden giriş yapın."); }
+    else if (veri) { uyar(h.message + " Ekrandaki bilgi önceki güncellemeden."); }
     else girisGoster(h.message);
   } finally { $("uygulama").classList.remove("yukleniyor"); $("yenile").disabled = false; }
 }
@@ -387,14 +431,20 @@ function uyar(metin) { $("uyari").textContent = metin; $("uyari").hidden = !meti
 function secenekler() {
   const doldur = (id, ilk, liste) => {
     const s = $(id), eski = s.value;
-    s.replaceChildren(el("option", { value: "" }, ilk), ...liste.map((x) => el("option", { value: x }, x)));
+    s.replaceChildren(el("option", { value: "" }, ilk), ...liste.map((x) => el("option", { value: x }, t(x))));
     s.value = liste.includes(eski) ? eski : "";
   };
   const l = veri.icerik.limanlar;
-  doldur("s-bolge", "Tum bolgeler", [...new Set(l.map((x) => x.bolge))]);
-  doldur("s-liman", "Tum limanlar", l.filter((x) => !$("s-bolge").value || x.bolge === $("s-bolge").value).map((x) => x.liman));
+  doldur("s-bolge", "Tüm bölgeler", [...new Set(l.map((x) => x.bolge))]);
+  doldur("s-liman", "Tüm limanlar", l.filter((x) => !$("s-bolge").value || x.bolge === $("s-bolge").value).map((x) => x.liman));
 }
-function limanSec(ad) { $("s-liman").value = $("s-liman").value === ad ? "" : ad; ciz(); }
+function limanSec(ad, kaydir) {
+  const sec = $("s-liman").value !== ad;
+  if (sec && ![...$("s-liman").options].some((o) => o.value === ad)) { $("s-bolge").value = ""; secenekler(); }
+  $("s-liman").value = sec ? ad : ""; ciz();
+  // Telefonda liste haritanin cok altinda; secimin sonucu gorunsun.
+  if (sec && kaydir && innerWidth <= 760) $("gemi-baslik").scrollIntoView({ block: "start" });
+}
 
 function ciz() {
   if (gecmisAcik) { clearTimeout(bekleyen); bekleyen = setTimeout(gecmisYukle, 250); }
@@ -402,26 +452,26 @@ function ciz() {
   const ara = sade($("s-ara").value.trim());
   const { limanlar, gemiler } = veri.icerik;
   const limanUyar = (l) => (!bolge || l.bolge === bolge) && (!liman || l.liman === liman);
-  const gemiUyar = (g) => (!tr || g.turkiye) && (!ara || [g.gemi, g.imo, g.mmsi, g.urun, g.varis, g.lu_varis]
+  const gemiUyar = (g) => (!tr || g.turkiye) && (!ara || [g.gemi, g.imo, g.mmsi, g.urun, g.varis, varisAdi(g.varis), g.lu_varis, g.liman, t(g.liman)]
     .some((x) => sade(x).includes(ara)));
   const secilen = gemiler.filter((g) => gemiUyar(g) && limanUyar(g));
   // Harita ve liman listesi de ayni aramaya uyar; liman secimi yalnizca vurgular.
   const say = {}; gemiler.filter(gemiUyar).forEach((g) => { say[g.liman] = say[g.liman] || []; say[g.liman].push(g.bekleme_saat); });
   $("temizle").hidden = !(bolge || liman || tr || ara || (gecmisAcik && $("s-durum").value));
 
-  $("guncelleme").textContent = veri.zaman ? "Son guncelleme: " + tarih(veri.zaman) : "";
+  $("guncelleme").textContent = veri.zaman ? "Son güncelleme: " + tarih(veri.zaman) : "";
   const yas = veri.zaman ? (Date.now() - new Date(veri.zaman)) / 36e5 : 0;
   const veriVar = limanlar.filter((l) => l.sinyal);
-  uyar(!veri.zaman ? "Henuz kayitli veri yok. GitHub'da Gemi takibi calismasini normal modda calistirin."
-    : yas > 9 ? "Veri " + Math.round(yas) + " saattir guncellenmedi. GitHub Actions sayfasini kontrol edin."
-    : !veriVar.length ? "Son calismada hicbir limandan veri gelmedi. " + (veri.icerik.not || "") : "");
+  uyar(!veri.zaman ? "Henüz kayıtlı veri yok. GitHub'da Gemi takibi çalışmasını normal modda çalıştırın."
+    : yas > 9 ? "Veri " + Math.round(yas) + " saattir güncellenmedi. GitHub Actions sayfasını kontrol edin."
+    : !veriVar.length ? "Son çalışmada hiçbir limandan veri gelmedi. " + (veri.icerik.not || "") : "");
 
   const kapsam = limanlar.filter(limanUyar), enUzun = Math.max(...secilen.map((g) => g.bekleme_saat));
   const veriYok = kapsam.length && kapsam.every((l) => !l.sinyal) && !secilen.length;
   $("sayilar").replaceChildren(...[
     ["Bekleyen gemi", veriYok ? "veri yok" : sayi(secilen.length)],
-    ["Turkiye varisi bildiren", veriYok ? "veri yok" : sayi(secilen.filter((g) => g.turkiye).length)],
-    ["Urunu bilinen", veriYok ? "veri yok" : sayi(secilen.filter((g) => g.urun !== BILINMIYOR).length)],
+    ["Türkiye varışı bildiren", veriYok ? "veri yok" : sayi(secilen.filter((g) => g.turkiye).length)],
+    ["Ürünü bilinen", veriYok ? "veri yok" : sayi(secilen.filter((g) => g.urun !== BILINMIYOR).length)],
     ["En uzun bekleme", secilen.length ? sure(enUzun) : "-"],
     ["Veri gelen liman", kapsam.filter((l) => l.sinyal).length + " / " + kapsam.length],
   ].map(([a, d]) => el("div", {}, el("dt", {}, a), el("dd", {}, d))));
@@ -430,46 +480,83 @@ function ciz() {
   gemiCiz(secilen); olayCiz(limanlar.filter(limanUyar).map((l) => l.liman), bolge || liman, ara, tr);
 }
 
+// Yakin limanlarin isaretlerini, ust uste binmeyecek kadar birbirinden uzaklastirir.
+function aralikla(p) {
+  for (let tur = 0; tur < 60; tur++) for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
+    const a = p[i], b = p[j], dx = b.x - a.x || 0.1, dy = b.y - a.y, u = Math.hypot(dx, dy), eksik = a.r + b.r + 4 - u;
+    if (eksik <= 0) continue;
+    const pay = b.r > a.r ? 0.8 : 0.2;       // buyuk isaret yerinde kalir
+    a.x -= dx / u * eksik * pay; a.y -= dy / u * eksik * pay;
+    b.x += dx / u * eksik * (1 - pay); b.y += dy / u * eksik * (1 - pay);
+  }
+}
+// Her yazi icin en az cakisan yeri secer; esitlikte ETIKET'teki ilk tercih kalir.
+function etiketle(p, punto) {
+  const kutular = p.map((n) => [n.x - n.r, n.y - n.r, n.x + n.r, n.y + n.r]);
+  const ortak = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  for (const n of p) {
+    const en = n.yazi.length * punto * 0.56, u = n.r + 5, c = n.r * 0.7 + 4;
+    const yerler = { start: [n.x + u, n.y + punto * .35], end: [n.x - u - en, n.y + punto * .35], alt: [n.x - en / 2, n.y + u + punto * .8], ust: [n.x - en / 2, n.y - u],
+      sagust: [n.x + c, n.y - c], sagalt: [n.x + c, n.y + c + punto * .7], solust: [n.x - c - en, n.y - c], solalt: [n.x - c - en, n.y + c + punto * .7] };
+    let enAz = Infinity;
+    for (const ad of [ETIKET[n.l.liman] || "start", ...Object.keys(yerler)]) {
+      const [x, y] = yerler[ad], k = [x, y - punto * .8, x + en, y + punto * .25];
+      const ceza = kutular.reduce((a, b) => a + ortak(k, b), 0) + 50 * (Math.max(0, 4 - k[0]) + Math.max(0, k[2] - 698));
+      if (ceza < enAz - 0.5) { enAz = ceza; n.tx = x; n.ty = y; n.kutu = k; }
+    }
+    kutular.push(n.kutu, n.kutu, n.kutu);      // yazi ustune yazi, isaret ustune yazidan daha kotu
+  }
+}
 function haritaCiz(limanlar, say, uyarMi) {
+  const olcek = 702 / ($("harita").clientWidth || 630), punto = Math.max(15, 12 * olcek), kucuk = Math.max(5.5, 4.5 * olcek);
   const enCok = Math.max(1, ...limanlar.map((l) => (say[l.liman] || []).length));
-  const noktalar = limanlar.map((l) => {
+  const p = limanlar.map((l) => {
     const n = (say[l.liman] || []).length, x = (l.lon - 26.2) * 43.884, y = (47.9 - l.lat) * 60;
-    return { l, n, x, y, r: n ? Math.max(6, 24 * Math.sqrt(n / enCok)) : 5.5 };
+    return { l, n, x, y, gx: x, gy: y, r: n ? Math.max(kucuk + 1, 22 * Math.sqrt(n / enCok)) : kucuk, yazi: t(l.liman).split(" (")[0] + (n ? " " + n : "") };
   }).sort((a, b) => b.r - a.r);
-  const durum = (p) => (p.n ? p.n + " bekleyen" + (p.l.sinyal ? "" : " (son bilinen)") : p.l.sinyal ? "bekleyen gorulmedi" : "veri yok");
-  $("harita").replaceChildren(el("svg:path", { class: "kara", d: KIYI, "fill-rule": "evenodd" }), ...noktalar.map((p) => {
-    const [dx, dy, hiza] = ETIKET[p.l.liman] || [13, 5, "start"], ek = Math.max(0, p.r - 9);
-    const g = el("svg:g", { role: "button", tabindex: 0, "aria-label": p.l.liman + ": " + durum(p),
-      class: !uyarMi(p.l) ? "disi" : $("s-liman").value ? "secili" : "" },
-      el("svg:title", {}, p.l.liman + ": " + durum(p)),
-      el("svg:circle", { cx: p.x, cy: p.y, r: Math.max(p.r, 15), fill: "transparent" }),
-      el("svg:circle", { class: "isaret " + (!p.l.sinyal ? "veriyok" : p.n ? "nokta" : "sifir"), cx: p.x, cy: p.y, r: p.r }),
-      el("svg:text", { x: p.x + dx + Math.sign(dx) * (hiza === "middle" ? 0 : ek), y: p.y + dy + (hiza === "middle" ? Math.sign(dy) * ek : 0),
-        "text-anchor": hiza, class: p.l.sinyal ? "" : "yok" }, p.l.liman.replace(" (Tuna girisi)", "") + (p.n ? " " + p.n : "")));
-    g.addEventListener("click", () => limanSec(p.l.liman));
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); limanSec(p.l.liman); } });
-    return g;
-  }));
+  aralikla(p); etiketle(p, punto);
+  const durum = (q) => (q.n ? q.n + " bekleyen" + (q.l.sinyal ? "" : " (veri yok, son bilinen)") : q.l.sinyal ? "bekleyen görülmedi" : "veri yok");
+  $("harita").replaceChildren(el("svg:path", { class: "kara", d: KIYI, "fill-rule": "evenodd" }),
+    ...p.filter((q) => Math.hypot(q.x - q.gx, q.y - q.gy) > q.r).map((q) => el("svg:line", { x1: q.gx, y1: q.gy, x2: q.x, y2: q.y })),
+    ...p.map((q) => {
+      const g = el("svg:g", { role: "button", tabindex: 0, "aria-label": t(q.l.liman) + ": " + durum(q), "data-liman": q.l.liman,
+        class: !uyarMi(q.l) ? "disi" : $("s-liman").value ? "secili" : "" },
+        el("svg:title", {}, t(q.l.liman) + ": " + durum(q)),
+        el("svg:rect", { x: q.kutu[0], y: q.kutu[1], width: q.kutu[2] - q.kutu[0], height: q.kutu[3] - q.kutu[1], fill: "transparent" }),
+        el("svg:circle", { cx: q.x, cy: q.y, r: Math.max(q.r, 12), fill: "transparent" }),
+        el("svg:circle", { class: "isaret " + (!q.l.sinyal ? "veriyok" : q.n ? "nokta" : "sifir"), cx: q.x, cy: q.y, r: q.r }),
+        el("svg:text", { x: q.tx, y: q.ty, "font-size": punto, class: q.l.sinyal ? "" : "yok" }, q.yazi));
+      g.addEventListener("click", () => limanSec(q.l.liman, true));
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); limanSec(q.l.liman); } });
+      return g;
+    }));
 }
 
 function limanCiz(limanlar, say, secili) {
   const enCok = Math.max(1, ...limanlar.map((l) => (say[l.liman] || []).length));
   let bolge = "";
   $("limanlar").tBodies[0].replaceChildren(...limanlar.flatMap((l) => {
-    const s = say[l.liman] || [], ad = el("button", {}, l.liman), sonuc = [];
-    ad.addEventListener("click", () => limanSec(l.liman));
-    if (l.bolge !== bolge) { bolge = l.bolge; sonuc.push(el("tr", { class: "bolge" }, el("td", { colspan: 4 }, bolge))); }
+    const s = say[l.liman] || [], ad = el("button", {}, t(l.liman)), sonuc = [];
+    if (l.bolge !== bolge) { bolge = l.bolge; sonuc.push(el("tr", { class: "bolge" }, el("td", { colspan: 4 }, t(bolge)))); }
     const metin = s.length ? s.length : l.sinyal ? 0 : "veri yok";
-    sonuc.push(el("tr", { class: l.liman === secili ? "secili" : null }, el("td", {}, ad),
-      el("td", { class: "sag" + (l.sinyal ? "" : " soluk") }, metin, !l.sinyal && s.length ? el("span", { class: "alt" }, "veri yok, son bilinen") : null),
+    const satir = el("tr", { class: l.liman === secili ? "secili" : null, "data-liman": l.liman }, el("td", {}, ad, !l.sinyal && s.length ? el("span", { class: "alt" }, "veri yok, son bilinen") : null),
+      el("td", { class: "sag" + (l.sinyal ? "" : " soluk") }, metin),
       el("td", {}, s.length ? el("span", { class: "cubuk", style: "width:" + (100 * s.length / enCok) + "%" + (l.sinyal ? "" : ";opacity:.45") }) : null),
-      el("td", { class: "sag" }, s.length ? sure(Math.max(...s)) : "")));
+      el("td", { class: "sag" }, s.length ? sure(Math.max(...s)) : ""));
+    satir.addEventListener("click", () => limanSec(l.liman, true));      // dugme tiklamasi da buraya gelir
+    sonuc.push(satir);
     return sonuc;
   }));
 }
 
+function hucre(ad, ic, sag, tekSatir) {
+  const bilinmez = ic.filter(Boolean).length === 1 && ic[0] instanceof Element && ic[0].className === "soluk";
+  return el("td", { "data-ad": ad, class: [sag && "sag", tekSatir && "z", bilinmez && "bilinmez"].filter(Boolean).join(" ") || null }, el("div", {}, ...ic));
+}
 function gemiCiz(gemiler) {
-  $("gemi-baslik").textContent = "Bekleyen gemiler (" + gemiler.length + ")";
+  const yer = $("s-liman").value || $("s-bolge").value;
+  $("gemi-baslik").textContent = "Bekleyen gemiler" + (yer ? ", " + t(yer) : "") + " (" + gemiler.length + ")";
+  $("tum-limanlar").hidden = !$("s-liman").value;
   $("gemiler").tHead.rows[0].replaceChildren(...SUTUNLAR.map(([alan, ad, sag]) => {
     const d = el("button", {}, ad);
     d.addEventListener("click", () => { sirala = { alan, yon: sirala.alan === alan ? -sirala.yon : sag ? -1 : 1 }; ciz(); });
@@ -483,22 +570,22 @@ function gemiCiz(gemiler) {
   });
   const deger = (x) => (bos(x) ? el("span", { class: "soluk" }, BILINMIYOR) : sayi(x));
   $("gemiler").tBodies[0].replaceChildren(...sirali.slice(0, gemiSiniri).map((g) => el("tr", {}, ...SUTUNLAR.map(([a, ad, sag]) => {
-    const alt = (x) => (x ? el("span", { class: "alt" }, x) : null);
     const ic = {
-      gemi: () => [gemiDugmesi(g.mmsi, bos(g.gemi) ? null : g.gemi), alt(g.tip + ", IMO " + g.imo)],
+      gemi: () => [gemiDugmesi(g.mmsi, bos(g.gemi) ? null : g.gemi), alt([bos(g.tip) ? "" : t(g.tip), bos(g.imo) ? "" : "IMO " + g.imo].filter(Boolean).join(", ")), alt(null)],
       bekleme_saat: () => [sure(g.bekleme_saat)],
       urun: () => [deger(g.urun), alt([g.lu_islem, g.lu_kaynak, g.lu_tarih && g.lu_tarih.split("-").reverse().join(".")].filter(Boolean).join(", "))],
-      varis: () => [deger(g.varis), alt(g.lu_varis && "Line-up: " + g.lu_varis)],
+      varis: () => [deger(g.varis), alt(varisAdi(g.varis)), alt(g.lu_varis && "Line-up: " + g.lu_varis)],
+      liman: () => [t(g.liman)],
       son_sinyal: () => [tarih(g.son_sinyal)],
-      durum: () => [el("span", { class: g.durum === "bekliyor" ? null : "isaretli" }, g.durum)],
+      durum: () => [el("span", { class: g.durum === "bekliyor" ? null : "isaretli" }, t(g.durum))],
     }[a] || (() => [deger(g[a])]);
-    return el("td", { class: sag ? "sag" : null, "data-ad": ad }, el("div", {}, ...ic()));
+    return hucre(ad, ic(), sag, ["liman", "bekleme_saat", "eta", "son_sinyal", "durum"].includes(a));
   }))));
   $("gemi-daha").hidden = gemiler.length <= gemiSiniri;
-  $("gemi-daha").textContent = "Tumunu goster (" + gemiler.length + ")";
+  $("gemi-daha").textContent = "Tumunu göster (" + gemiler.length + ")";
   $("gemiler").hidden = !gemiler.length; $("gemi-bos").hidden = !!gemiler.length;
-  $("gemi-bos").textContent = veri.icerik.gemiler.length ? "Bu secime uyan bekleyen gemi yok."
-    : "Bekleyen gemi kaydi yok. Verisi olmayan limanlarda gemi olabilir.";
+  $("gemi-bos").textContent = veri.icerik.gemiler.length ? "Bu seçime uyan bekleyen gemi yok."
+    : "Bekleyen gemi kaydı yok. Verisi olmayan limanlarda gemi olabilir.";
 }
 
 function olayCiz(adlar, limanSuzuluyor, ara, tr) {
@@ -506,44 +593,44 @@ function olayCiz(adlar, limanSuzuluyor, ara, tr) {
     && (!tr || o.tur === "TURKIYE_VARISI") && (!ara || sade(o.ad).includes(ara)));
   const ayrinti = (o) => {
     const d = o.detay || {};
-    return { AYRILMA: () => d.neden + ", bekleme " + sure(d.bekleme_saat), SINYAL_KAYBI: () => sure(d.sessiz_saat) + " sinyal yok",
+    return { AYRILMA: () => t(d.neden) + ", bekleme " + sure(d.bekleme_saat), SINYAL_KAYBI: () => sure(d.sessiz_saat) + " sinyal yok",
       DRAFT_ARTISI: () => sayi(d.eski) + " m -> " + sayi(d.yeni) + " m", TURKIYE_VARISI: () => d.varis + (d.eta ? ", ETA " + d.eta : "") }[o.tur]?.() || "";
   };
   $("olaylar").replaceChildren(...liste.slice(0, olaySiniri).map((o) => el("li", {}, el("span", { class: "soluk" }, tarih(o.zaman)),
-    el("span", {}, OLAY_ADI[o.tur] || o.tur), el("span", {}, gemiDugmesi(o.mmsi, o.ad), " - ", o.liman || "liman disi",
+    el("span", {}, OLAY_ADI[o.tur] || o.tur), el("span", {}, gemiDugmesi(o.mmsi, o.ad), " - ", t(o.liman) || "liman dışı",
       ayrinti(o) ? el("span", { class: "alt" }, ayrinti(o)) : null))));
   $("olay-bos").hidden = !!liste.length; $("olay-daha").hidden = liste.length <= olaySiniri;
 }
 
 /* --- Gecmis --- */
-const SAYFA = 50;
+const SAYFA = innerWidth <= 700 ? 20 : 50;
 let gecmisAcik = false, seferler = [], limanOzeti = [], gecmisSira = 0, bekleyen = 0;
 
-const yilli = (z) => new Date(z).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const alt = (x) => (x ? el("span", { class: "alt" }, x) : null);
+const tek = (x) => el("span", { class: "z" }, x);
 const soluk = (x) => el("span", { class: "soluk" }, x);
 function gemiDugmesi(mmsi, ad) {
-  const d = el("button", { class: "gemi-adi", title: "Geminin gecmisini goster" }, ad || "MMSI " + mmsi);
+  const d = el("button", { class: "gemi-adi", title: "Geminin geçmişini göster" }, ad || "MMSI " + mmsi);
   d.addEventListener("click", () => gemiPenceresi(mmsi, ad));
   return d;
 }
 function draftYorumu(s) {
   const f = s.draft_gelis && s.draft_gidis ? s.draft_gidis - s.draft_gelis : 0;
-  return f >= 0.45 ? "tahmini: yuklemis" : f <= -0.45 ? "tahmini: bosaltmis" : "";
+  return f >= 0.45 ? "tahmini: yüklemiş" : f <= -0.45 ? "tahmini: boşaltmış" : "";
 }
 // Bir seferin gosterilecek parcalari; tablo ve gemi penceresi ayni metni kullanir.
 const SEFER = {
-  yaklasma: (s) => [yilli(s.yaklasma), alt(s.gelis_belirsiz && "daha once gelmis olabilir"), alt(s.nereden && "Onceki: " + s.nereden)],
-  demir: (s) => (s.demir_baslangic ? [sure(s.demir_saat), alt("basladi " + tarih(s.demir_baslangic))] : [soluk("demirlemedi")]),
-  rihtim: (s) => (s.rihtim_baslangic ? [sure(s.rihtim_saat), alt("basladi " + tarih(s.rihtim_baslangic))] : [soluk(s.ayrilis ? "gorulmedi" : "henuz yok")]),
-  ayrilis: (s) => (s.ayrilis ? [yilli(s.ayrilis), alt(s.ayrilis_nedeni !== "baska yerde goruldu" && s.ayrilis_nedeni)]
-    : [el("span", {}, "hala limanda"), alt("son sinyal " + tarih(s.son_gorulme))]),
-  gittigi: (s) => (s.sonraki_liman ? [s.sonraki_liman, alt(tarih(s.sonraki_zaman) + " orada goruldu"), alt(s.varis_gidis && "Bildirdigi: " + s.varis_gidis)]
-    : s.varis_gidis ? [s.varis_gidis, alt(s.ayrilis ? "geminin bildirdigi, dogrulanmadi" : "bildirdigi varis, henuz ayrilmadi")] : [soluk(BILINMIYOR)]),
+  yaklasma: (s) => [tek(tarih(s.yaklasma)), alt(s.gelis_belirsiz && "daha önce gelmiş olabilir"), alt(s.nereden && "Önceki: " + t(s.nereden))],
+  demir: (s) => (s.demir_baslangic ? [tek(sure(s.demir_saat)), alt(tek("başladı " + tarih(s.demir_baslangic)))] : [soluk("demirlemedi")]),
+  rihtim: (s) => (s.rihtim_baslangic ? [tek(sure(s.rihtim_saat)), alt(tek("başladı " + tarih(s.rihtim_baslangic)))] : [soluk(s.ayrilis ? "gorulmedi" : "henüz yok")]),
+  ayrilis: (s) => (s.ayrilis ? [tek(tarih(s.ayrilis)), alt(s.ayrilis_nedeni !== "baska yerde goruldu" && t(s.ayrilis_nedeni))]
+    : [tek("hâlâ limanda"), alt(tek("son sinyal " + tarih(s.son_gorulme)))]),
+  gittigi: (s) => (s.sonraki_liman ? [t(s.sonraki_liman), alt(tarih(s.sonraki_zaman) + " orada görüldü"), alt(s.varis_gidis && "Bildirdiği: " + s.varis_gidis)]
+    : s.varis_gidis ? [s.varis_gidis, alt([varisAdi(s.varis_gidis), s.ayrilis ? "gemi bildirdi, doğrulanmadı" : "henüz ayrılmadı"].filter(Boolean).join("; "))] : [soluk(BILINMIYOR)]),
   yuk: (s) => (s.urun ? [s.urun + (s.tonaj && s.tonaj !== BILINMIYOR ? ", " + (isNaN(s.tonaj) ? s.tonaj : sayi(+s.tonaj)) + " ton" : ""), alt(s.yuk_bilgi)] : [soluk(BILINMIYOR)]),
   draft: (s) => (s.draft_gelis ? [sayi(s.draft_gelis) + (s.draft_gidis && s.draft_gidis !== s.draft_gelis ? " -> " + sayi(s.draft_gidis) : ""), alt(draftYorumu(s))] : [soluk(BILINMIYOR)]),
 };
-const SEFER_ADI = { yaklasma: "Yaklasti", demir: "Demirde", rihtim: "Rihtimda", ayrilis: "Ayrildi", gittigi: "Gittigi yer", yuk: "Yuk", draft: "Draft (m)" };
+const SEFER_ADI = { yaklasma: "Yaklaştı", demir: "Demirde", rihtim: "Rıhtımda", ayrilis: "Ayrıldı", gittigi: "Gittiği yer", yuk: "Yük", draft: "Draft (m)" };
 
 function sorgu(bas) {
   const p = new URLSearchParams({ select: "*", order: "yaklasma.desc,mmsi", limit: SAYFA, offset: bas });
@@ -555,13 +642,17 @@ function sorgu(bas) {
   if ($("s-tr").checked) p.set("turkiyeye", "is.true");
   // Harf farki (i, I ve Turkce harfler) icin tek karakter jokeri; sorgu isaretleri ayiklanir.
   const a = $("s-ara").value.trim().replace(/[%*,()"\\:.]/g, " ").replace(/[iI]|[^\x20-\x7e]/g, "_");
+  const aranan = sade($("s-ara").value.trim());
   if (a.trim()) p.set("or", "(" + ["ad", "urun", "varis_gidis", "sonraki_liman"].map((k) => k + ".ilike.*" + a + "*")
-    .concat(/^\d{7}$/.test(a) ? "imo.eq." + a : [], /^\d{9}$/.test(a) ? "mmsi.eq." + a : []).join(",") + ")");
+    .concat(/^\d{7}$/.test(a) ? "imo.eq." + a : [], /^\d{9}$/.test(a) ? "mmsi.eq." + a : [],
+      // "Köstence" yazilinca Constanta, "Samsun" yazilinca TR SSX de bulunsun.
+      veri.icerik.limanlar.map((l) => l.liman).filter((l) => sade(t(l)).includes(aranan)).flatMap((l) => ['liman.eq."' + l + '"', 'sonraki_liman.eq."' + l + '"']),
+      Object.keys(VARIS_KODU).filter((k) => sade(VARIS_KODU[k]).includes(aranan)).map((k) => "varis_gidis.ilike.*" + k.slice(0, 2) + "*" + k.slice(2) + "*")).join(",") + ")");
   return "gt_seferler?" + p;
 }
 function oturumHatasi(h) {
   if (!(h instanceof OturumBitti)) return false;
-  oturum = null; sakla("gt_oturum", null); $("gemi-penceresi").close(); girisGoster("Oturum suresi doldu, yeniden giris yapin.");
+  oturum = null; sakla("gt_oturum", null); $("gemi-penceresi").close(); girisGoster("Oturum süresi doldu, yeniden giriş yapın.");
   return true;
 }
 async function gecmisYukle(devam = false) {
@@ -578,44 +669,44 @@ async function gecmisYukle(devam = false) {
 }
 function gecmisCiz(dahaVar) {
   const alanlar = ["yaklasma", "demir", "rihtim", "ayrilis", "gittigi", "yuk", "draft"];
-  const satir = (hucreler) => el("tr", {}, ...hucreler.map(([ad, ic, sag]) => el("td", { "data-ad": ad, class: sag ? "sag" : null }, el("div", {}, ...ic))));
-  $("gecmis-baslik").textContent = "Liman ugrayislari (" + seferler.length + (dahaVar ? "+" : "") + ")";
+  const satir = (hucreler) => el("tr", {}, ...hucreler.map((h) => hucre(...h)));
+  $("gecmis-baslik").textContent = "Liman uğrayışları (" + seferler.length + (dahaVar ? "+" : "") + ")";
   $("seferler").tHead.rows[0].replaceChildren(...["Gemi", "Liman", ...alanlar.map((a) => SEFER_ADI[a])].map((a) => el("th", {}, a)));
   $("seferler").tBodies[0].replaceChildren(...seferler.map((s) => satir([
-    ["Gemi", [gemiDugmesi(s.mmsi, s.ad), alt(s.imo && "IMO " + s.imo)]], ["Liman", [s.liman]],
+    ["Gemi", [gemiDugmesi(s.mmsi, s.ad), alt(s.imo && "IMO " + s.imo)]], ["Liman", [t(s.liman)], 0, 1],
     ...alanlar.map((a) => [SEFER_ADI[a], SEFER[a](s)])])));
   $("seferler").hidden = !seferler.length; $("gecmis-bos").hidden = !!seferler.length;
-  $("gecmis-bos").textContent = limanOzeti.length ? "Bu secime uyan kayit yok." : "Henuz gecmis kaydi yok. Kayitlar normal calismalarla birikir.";
+  $("gecmis-bos").textContent = limanOzeti.length ? "Bu seçime uyan kayıt yok." : "Henüz geçmiş kaydı yok. Kayıtlar normal çalışmalarla birikir.";
   $("gecmis-daha").hidden = !dahaVar;
 
   const l = veri.icerik.limanlar.map((x) => limanOzeti.find((o) => o.liman === x.liman))
     .filter((o) => o && (!$("s-bolge").value || o.bolge === $("s-bolge").value) && (!$("s-liman").value || o.liman === $("s-liman").value));
   const ortanca = (d, n) => (n ? [sure(Math.round(d)), alt(n + " gemi")] : [soluk("-")]);
-  $("liman-ozeti").tHead.rows[0].replaceChildren(...["Liman", "Ugrayan gemi", "Ayrilan", "Turkiye varisli", "Demirde ortanca", "Rihtimda ortanca"]
+  $("liman-ozeti").tHead.rows[0].replaceChildren(...["Liman", "Uğrayan gemi", "Ayrılan", "Türkiye varışlı", "Demirde ortanca", "Rıhtımda ortanca"]
     .map((a, i) => el("th", { class: i ? "sag" : null }, a)));
   $("liman-ozeti").tBodies[0].replaceChildren(...l.map((o) => {
-    const d = el("button", { class: "gemi-adi" }, o.liman);
+    const d = el("button", { class: "gemi-adi" }, t(o.liman));
     d.addEventListener("click", () => limanSec(o.liman));
-    return satir([["Liman", [d]], ["Ugrayan gemi", [o.gelen], 1], ["Ayrilan", [o.ayrilan], 1],
-      ["Turkiye varisli", [o.bolge === "Turkiye" ? "-" : o.turkiyeye], 1],
-      ["Demirde ortanca", ortanca(o.demir_ortanca, o.demir_sayi), 1], ["Rihtimda ortanca", ortanca(o.rihtim_ortanca, o.rihtim_sayi), 1]]);
+    return satir([["Liman", [d]], ["Uğrayan gemi", [o.gelen], 1], ["Ayrılan", [o.ayrilan], 1],
+      ["Türkiye varışlı", [o.bolge === "Turkiye" ? "-" : o.turkiyeye], 1],
+      ["Demirde ortanca", ortanca(o.demir_ortanca, o.demir_sayi), 1], ["Rıhtımda ortanca", ortanca(o.rihtim_ortanca, o.rihtim_sayi), 1]]);
   }));
   $("liman-ozeti").hidden = !l.length; $("ozet-bos").hidden = !!l.length;
 }
 let pencereMmsi = null;
 async function gemiPenceresi(mmsi, ad) {
   pencereMmsi = mmsi;
-  $("pencere-ad").textContent = ad || "MMSI " + mmsi; $("pencere-bilgi").textContent = "Yukleniyor";
+  $("pencere-ad").textContent = ad || "MMSI " + mmsi; $("pencere-bilgi").textContent = "Yükleniyor";
   $("sefer-listesi").replaceChildren(); $("sefer-bos").hidden = true;
   if (!$("gemi-penceresi").open) $("gemi-penceresi").showModal();
   let l = [], hata = "";
   try { l = await tablo("gt_seferler?select=*&order=yaklasma.desc&limit=100&mmsi=eq." + mmsi); }
   catch (h) { if (oturumHatasi(h)) return; hata = h.message; }
   if (pencereMmsi !== mmsi) return;
-  $("pencere-bilgi").textContent = [l[0]?.imo && "IMO " + l[0].imo, "MMSI " + mmsi, l.length && l.length + " ugrayis"].filter(Boolean).join(", ");
-  $("sefer-listesi").replaceChildren(...l.map((s) => el("li", {}, el("strong", {}, s.liman), " ", soluk(s.bolge),
+  $("pencere-bilgi").textContent = [l[0]?.imo && "IMO " + l[0].imo, "MMSI " + mmsi, l.length && l.length + " uğrayış"].filter(Boolean).join(", ");
+  $("sefer-listesi").replaceChildren(...l.map((s) => el("li", {}, el("strong", {}, t(s.liman)), " ", soluk(t(s.bolge)),
     el("dl", {}, ...Object.keys(SEFER).flatMap((a) => [el("dt", {}, SEFER_ADI[a]), el("dd", {}, ...SEFER[a](s))])))));
-  $("sefer-bos").hidden = !!l.length; $("sefer-bos").textContent = hata || "Bu geminin gecmis kaydi yok.";
+  $("sefer-bos").hidden = !!l.length; $("sefer-bos").textContent = hata || "Bu geminin geçmiş kaydı yok.";
 }
 $("pencere-kapat").addEventListener("click", () => $("gemi-penceresi").close());
 $("gecmis-daha").addEventListener("click", () => gecmisYukle(true));
@@ -632,6 +723,9 @@ $("s-bolge").addEventListener("change", () => { $("s-liman").value = ""; secenek
 $("s-liman").addEventListener("change", ciz); $("s-tr").addEventListener("change", ciz); $("s-ara").addEventListener("input", ciz);
 $("temizle").addEventListener("click", () => { $("s-bolge").value = $("s-ara").value = $("s-durum").value = ""; $("s-tr").checked = false; $("s-liman").value = ""; secenekler(); ciz(); });
 $("yenile").addEventListener("click", yukle);
+$("tum-limanlar").addEventListener("click", () => { $("s-liman").value = ""; ciz(); });
+let haritaEni = 0;      // yazi boyu haritanin genisligine gore secilir
+new ResizeObserver(([o]) => { const en = Math.round(o.contentRect.width); if (veri && en && en !== haritaEni) { haritaEni = en; ciz(); } }).observe($("harita"));
 $("gemi-daha").addEventListener("click", () => { gemiSiniri = Infinity; ciz(); });
 $("olay-daha").addEventListener("click", () => { olaySiniri += 50; ciz(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && veri && oturum && Date.now() - new Date(veri.zaman) > 36e5) yukle(); });

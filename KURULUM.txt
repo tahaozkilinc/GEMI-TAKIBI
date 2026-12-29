@@ -242,7 +242,7 @@ Kayitlar Supabase'de kalir, program silmez.
   Demirde/Rihtimda  En az sure. Iki bakis arasindaki gecis sayilmaz.
   Ayrilis        Geminin liman alani disinda ilk goruldugu an.
   Gittigi yer    "Orada goruldu" yaziyorsa program gemiyi izlenen 18 limandan
-                 birinde gercekten gormustur. "Geminin bildirdigi" ise
+                 birinde gercekten gormustur. "Gemi bildirdi" ise
                  personelin AIS'e yazdigi varistir; eski veya yanlis olabilir.
                  Izlenmeyen limana (ornek: Misir) gidis gorulemez.
   Tahmini: yuklemis / bosaltmis
