@@ -19,8 +19,8 @@ class SahteVeritabani:
     def gemileri_oku(self):
         return {}
 
-    def kaydet(self, gemiler, olaylar, calisma):
-        SahteVeritabani.kayit = (gemiler, olaylar, calisma)
+    def kaydet(self, gemiler, olaylar, calisma, panel):
+        SahteVeritabani.kayit = (gemiler, olaylar, calisma, panel)
 
 
 @pytest.fixture
@@ -44,9 +44,11 @@ def ortam(monkeypatch, tmp_path):
 def test_normal_calisma(ortam, tmp_path):
     ortam([GEMI])
     assert toplayici.main([]) == 0
-    gemiler, olaylar, calisma = SahteVeritabani.kayit
+    gemiler, olaylar, calisma, panel = SahteVeritabani.kayit
     assert len(gemiler) == len(olaylar) == 1
     assert calisma["liman_sinyalleri"]["Odesa"] == 0
+    assert [g["gemi"] for g in panel["icerik"]["gemiler"]] == ["OCEAN STAR"]
+    assert "GIZLI" not in str(panel)
     ozet = load_workbook(next((tmp_path / "rapor").iterdir()))["Ozet"]
     assert ozet["B3"].value == "ornek.test"     # adresteki anahtar rapora yazilmaz
 

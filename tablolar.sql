@@ -59,3 +59,37 @@ revoke all on public.gt_gemiler, public.gt_olaylar, public.gt_calismalar, public
 grant select, insert, update on public.gt_gemiler, public.gt_olaylar, public.gt_calismalar
   to service_role;
 grant select on public.gt_bekleyen to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Web sayfasi (web/index.html)
+-- ---------------------------------------------------------------------------
+
+-- Son calismanin ozeti; her calismada ustune yazilir. Tek satirdir.
+create table if not exists public.gt_panel (
+  id      integer primary key check (id = 1),
+  zaman   timestamptz not null,
+  icerik  jsonb not null
+);
+
+-- Sayfayi gorebilecek kullanicilar. Hesabi olup burada olmayan hicbir sey goremez.
+create table if not exists public.gt_kullanicilar (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+
+alter table public.gt_panel        enable row level security;
+alter table public.gt_kullanicilar enable row level security;
+revoke all on public.gt_panel, public.gt_kullanicilar from anon, authenticated;
+grant select, insert, update on public.gt_panel to service_role;
+grant select on public.gt_panel, public.gt_olaylar, public.gt_kullanicilar to authenticated;
+
+drop policy if exists gt_kendi_kaydi on public.gt_kullanicilar;
+create policy gt_kendi_kaydi on public.gt_kullanicilar for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists gt_izinli_okur on public.gt_panel;
+create policy gt_izinli_okur on public.gt_panel for select to authenticated
+  using (exists (select 1 from public.gt_kullanicilar where user_id = (select auth.uid())));
+
+drop policy if exists gt_izinli_okur on public.gt_olaylar;
+create policy gt_izinli_okur on public.gt_olaylar for select to authenticated
+  using (exists (select 1 from public.gt_kullanicilar where user_id = (select auth.uid())));

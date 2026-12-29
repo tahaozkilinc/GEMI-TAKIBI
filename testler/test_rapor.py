@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from openpyxl import load_workbook
 
+import lineup
 import rapor
 import toplayici
 from kurallar import guncelle
@@ -15,6 +16,14 @@ def g(mmsi=1, saat=0, lat=44.1417, lon=28.779, **ek):
             "hiz": 0.0, "nav_durum": 1, "ad": "OCEAN STAR", "tip": 70, **ek}
 
 
+def raporla(yol, hepsi, olaylar, sinyaller, gorulen, lu, uyarilar, simdi):
+    gemiler = list(hepsi)
+    eslesen, kalan = lineup.eslestir(gemiler, lu, simdi.date())
+    veri = rapor.hazirla(gemiler, sinyaller, gorulen, eslesen)
+    rapor.yaz(yol, *veri, olaylar, kalan, uyarilar, simdi, "not", "kaynak")
+    return veri
+
+
 def satirlar(sayfa):
     return [list(r) for r in sayfa.iter_rows(values_only=True)]
 
@@ -26,10 +35,11 @@ def test_rapor(tmp_path):
            "urun": "Misir", "tonaj": 25000.0, "islem": "Yukleme", "eta": "", "varis": "Samsun",
            "kaynak": "Acenta", "yer": "a"}]
     yol = tmp_path / "r.xlsx"
-    n = rapor.yaz(yol, list(hepsi.values()), olaylar + yeni, {"Constanta": 3, "Varna": 2}, {1},
-                  lu, ["bir uyari"], T0 + timedelta(hours=10))
+    limanlar, gemiler = raporla(yol, hepsi.values(), olaylar + yeni, {"Constanta": 3, "Varna": 2}, {1},
+                                lu, ["bir uyari"], T0 + timedelta(hours=10))
     k = load_workbook(yol)
-    assert n == 1
+    assert len(limanlar) == len(LIMANLAR) and len(gemiler) == 1
+    assert (gemiler[0]["turkiye"], gemiler[0]["lu_varis"]) == (False, "Samsun")
     assert k.sheetnames[:6] == ["Ozet", "Rusya", "Ukrayna", "Romanya", "Bulgaristan", "Turkiye"]
     r = satirlar(k["Romanya"])[1]
     assert r[:10] == ["Constanta", "OCEAN STAR", 9074729, 10.0, "bilinmiyor", "=1+1", "Misir",
@@ -45,7 +55,7 @@ def test_rapor(tmp_path):
 
 def test_veri_kesilince_gemi_silinmez(tmp_path):
     d, _ = guncelle(None, g())
-    rapor.yaz(tmp_path / "r.xlsx", [d], [], {}, set(), [], [], T0 + timedelta(days=1))
+    raporla(tmp_path / "r.xlsx", [d], [], {}, set(), [], [], T0 + timedelta(days=1))
     k = load_workbook(tmp_path / "r.xlsx")
     s = satirlar(k["Romanya"])
     assert s[1][9] == "veri yok" and s[2][9] == "son bilinen"

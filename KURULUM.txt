@@ -167,6 +167,47 @@ kez yeter; otomatik calismayi ucretli plana gecmeden ACMAYIN.
      Kapatmak icin bu degiskeni silin.
 
 
+ADIM 9 - WEB SAYFASINI ACIN (ISTEGE BAGLI)
+------------------------------------------
+Sayfa bekleyen gemileri harita ve liste halinde gosterir; telefonda da
+calisir. Sayfa dosyasinin icinde gemi bilgisi yoktur: bilgi ancak izin
+verdiginiz bir hesapla giris yapilinca Supabase'den gelir. Once Adim 8'deki
+normal calismayi en az bir kez basariyla yapin.
+
+A. Supabase'de hesap acin
+  1. tablolar.sql dosyasini daha once calistirdiysaniz bir kez daha
+     calistirin (zarar vermez; sayfanin tablolarini ekler).
+  2. Authentication > Users > Add user > Create new user: e-postanizi ve
+     uzun bir sifre yazin, "Auto Confirm User" secili olsun.
+  3. Authentication ayarlarinda "Allow new users to sign up" secenegini
+     kapatin.
+  4. SQL Editor'da, kendi e-postanizi yazarak su komutu calistirin:
+
+       insert into public.gt_kullanicilar
+       select id from auth.users where email = 'siz@ornek.com'
+       on conflict do nothing;
+
+     "Baska biri de gorsun" derseniz 2 ve 4'u onun icin tekrarlayin.
+     Izni kaldirmak icin kullaniciyi Authentication > Users'tan silin.
+  5. Project Settings > API Keys bolumunden Publishable key'i kopyalayin
+     (sb_publishable_ ile baslar). Secret key'i sayfaya YAZMAYIN.
+
+B. Sayfayi acin
+  Bilgisayarda: depodaki web/index.html dosyasini indirip cift tiklayin.
+  Telefonda da acmak icin dosyanin bir adreste durmasi gerekir. Ucretsiz
+  GitHub hesabinda ozel depodan sayfa yayinlanamaz; bu yuzden:
+    1. GitHub'da yeni ve herkese acik bir depo acin (ornek: gemi-sayfasi).
+    2. Icine YALNIZCA web/index.html dosyasini yukleyin. Excel, line-up
+       veya baska dosya koymayin.
+    3. O depoda Settings > Pages > Branch: main > Save.
+    4. Birkac dakika sonra adres ayni sayfada yazar:
+       https://KULLANICI-ADINIZ.github.io/gemi-sayfasi/
+
+C. Ilk giris
+  Sayfa bir kez Project URL ve Publishable key ister, sonra e-posta ve sifre.
+  Ortak kullanilan bilgisayarda isiniz bitince "Cikis" deyin.
+
+
 RAPORU INDIRME VE OKUMA
 -----------------------
 Actions sekmesinde calismaya tiklayin. Sayfanin altindaki Artifacts
@@ -205,6 +246,10 @@ Calisma kirmizi carpi ile bittiyse uzerine tiklayip son satirlari okuyun.
       SUPABASE_ANAHTARI yanlis.
   "Supabase ... HTTP 404"
       tablolar.sql calistirilmamis (Adim 4) veya SUPABASE_URL yanlis.
+  Sayfada "Bu hesaba henuz izin verilmemis"
+      Adim 9-A'daki 4. maddeyi yapin.
+  Sayfada "Tablolar bulunamadi" veya kayitta gt_panel hatasi
+      tablolar.sql dosyasini yeniden calistirin.
   Program 60 gun sonra kendiliginden durdu
       GitHub, uzun sure degisiklik olmayan herkese acik depolarda zamanli
       calismayi kapatir. Actions sayfasindan yeniden acin.
@@ -219,7 +264,10 @@ Denendi:
   - MyShipTracking baglantisi: resmi dokumandaki bicimi taklit eden yapay
     sunucuyla. Gercek adrese yalnizca anahtarsiz istek atildi; hata yaniti
     dokumandaki bicimdeydi.
+  - Web sayfasi: gecici veritabani, yapay veri ve gercek tarayiciyla
+    (bilgisayar ve telefon boyutu). Girissiz ve izinsiz hesap veri goremedi.
 Denenmedi:
+  - Web sayfasinin gercek Supabase girisiyle ve GitHub Pages'te acilmasi.
   - Gercek MyShipTracking anahtariyla sorgu ve Karadeniz kapsamasi.
   - Sizin Supabase projenize kayit.
   - "Gemi takibi" calismasinin GitHub uzerinde calistirilmasi.

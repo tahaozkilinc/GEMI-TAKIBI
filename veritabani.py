@@ -1,4 +1,5 @@
 """Supabase REST (PostgREST) erisimi."""
+import json
 from datetime import datetime
 
 import requests
@@ -40,12 +41,13 @@ class Veritabani:
     def _yaz(self, tablo, satirlar, cakisma, cozum):
         for i in range(0, len(satirlar), 500):
             self._istek("POST", tablo, params={"on_conflict": cakisma},
-                        headers={"Prefer": f"resolution={cozum},return=minimal"},
-                        json=[{k: v.isoformat() if isinstance(v, datetime) else v
-                               for k, v in s.items()} for s in satirlar[i:i + 500]])
+                        headers={"Prefer": f"resolution={cozum},return=minimal",
+                                 "Content-Type": "application/json"},
+                        data=json.dumps(satirlar[i:i + 500], default=lambda z: z.isoformat()))
 
-    def kaydet(self, gemiler, olaylar, calisma):
+    def kaydet(self, gemiler, olaylar, calisma, panel):
         # Once olaylar: yarida kalirsa sonraki calisma ayni olaylari yeniden uretir.
         self._yaz("gt_olaylar", olaylar, "mmsi,tur,zaman", "ignore-duplicates")
         self._yaz("gt_gemiler", gemiler, "mmsi", "merge-duplicates")
         self._yaz("gt_calismalar", [calisma], "zaman", "merge-duplicates")
+        self._yaz("gt_panel", [panel], "id", "merge-duplicates")

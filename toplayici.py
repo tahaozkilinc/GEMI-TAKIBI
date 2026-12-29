@@ -141,14 +141,22 @@ def main(argv=None):
         klasor = KOK / "rapor"
         klasor.mkdir(exist_ok=True)
         yol = klasor / f"gemi_raporu_{simdi.astimezone(rapor.TSI):%Y-%m-%d_%H%M}.xlsx"
-        not_ = hata or (None if toplam.mesaj else "AIS kaynagindan hic mesaj gelmedi")
-        eslesen = rapor.yaz(yol, list(hepsi.values()), olaylar, sinyaller,
-                            set(toplam.gemiler), satirlar, uyarilar, simdi, not_,
-                            urlsplit(adres).hostname)
-        log.info("Rapor: %s (line-up satiri: %d, eslesen: %d)", yol.name, len(satirlar), eslesen)
+        not_ = hata or ("AIS baglantisi sorunsuz tamamlandi" if toplam.mesaj
+                        else "AIS kaynagindan hic mesaj gelmedi")
+        gemiler, kaynak = list(hepsi.values()), urlsplit(adres).hostname
+        eslesen, kalan = lineup.eslestir(gemiler, satirlar, simdi.astimezone(rapor.TSI).date())
+        liman_satirlari, gemi_satirlari = rapor.hazirla(
+            gemiler, sinyaller, set(toplam.gemiler), eslesen)
+        rapor.yaz(yol, liman_satirlari, gemi_satirlari, olaylar, kalan, uyarilar, simdi,
+                  not_, kaynak)
+        log.info("Rapor: %s (line-up satiri: %d, eslesen: %d)", yol.name, len(satirlar),
+                 len(satirlar) - len(kalan))
         vt.kaydet(degisen, olaylar, {
             "zaman": simdi, "mesaj_sayisi": toplam.mesaj,
-            "liman_sinyalleri": {l.ad: sinyaller[l.ad] for l in LIMANLAR}})
+            "liman_sinyalleri": {l.ad: sinyaller[l.ad] for l in LIMANLAR}},
+            {"id": 1, "zaman": simdi, "icerik": {
+                "not": not_, "kaynak": kaynak, "limanlar": liman_satirlari,
+                "gemiler": gemi_satirlari}})
         log.info("Kaydedilen gemi: %d, olay: %d", len(degisen), len(olaylar))
 
     if hata or not toplam.mesaj:
