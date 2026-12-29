@@ -32,6 +32,12 @@ SEFER_BASLIK = ("Gemi", "IMO", "Tip", "Liman", "Nereden", "Limana yaklasma (TSI)
                 "Draft gelis", "Draft gidis", "Draft yorumu (tahmini)", "Urun", "Tonaj",
                 "Yuk bilgisinin kaynagi", "MMSI")
 
+GELEN_BASLIK = ("Varacagi liman", "Tahmini varis (TSI)", "Gemi", "IMO", "Tip", "DWT", "Nereden",
+                "Cikis (TSI)", "Hal", "Urun", "Tonaj", "Bildirdigi varis (AIS)", "Draft (m)",
+                "Son sinyal (TSI)", "Bilgi kaynagi", "MMSI")
+GELEN_HAL = {"limanda": "henuz yola cikmadi", "yolda": "yolda", "": lineup.BILINMIYOR}
+GELEN_KAYNAK = {"tahmin": "MyShipTracking tahmini", "bildirim": "geminin bildirdigi varis"}
+
 OLAY_ADI = {"BEKLEME_BASLADI": "Bekleme basladi", "AYRILMA": "Ayrilma",
             "SINYAL_KAYBI": "Sinyal kaybi", "DRAFT_ARTISI": "Draft artisi",
             "TURKIYE_VARISI": "Turkiye varisi bildirdi"}
@@ -47,6 +53,7 @@ ACIKLAMA = (
     "Draft artisi geminin yuklendigine isaret edebilir; urunu gostermez.",
     "Gecmis: son 90 gunde limanda duran gemiler. Program 4 saatte bir baktigi icin zamanlar bu kadar kayabilir.",
     "Bildirdigi varis gemi personelinin yazdigidir. Sonra goruldugu liman, programin gemiyi gercekten gordugu yerdir.",
+    "Gelmekte olan: listede olmayan gemi de gelebilir. Uydu verisi yoktur; acik denizdeki gemi kaynaga gorunmeyebilir.",
     "Rapor sirket ici kullanim icindir. MyShipTracking sartlari verinin disariya verilmesini yasaklar.",
     "Demir sahalari yaklasik dairelerdir; seyir amacli kullanilamaz.",
 )
@@ -127,7 +134,7 @@ def hazirla(gemiler, sinyaller, gorulen, eslesen):
 
 
 def yaz(yol, limanlar, gemi_satirlari, olaylar, kalan, uyarilar, simdi, not_, ais_kaynagi,
-        seferler=()):
+        seferler=(), gelen_satirlari=()):
     """limanlar ve gemi_satirlari: hazirla() sonucu; kalan: eslesmeyen line-up satirlari;
     seferler: son 90 gunun liman ugrayislari."""
     kitap = Workbook()
@@ -166,6 +173,16 @@ def yaz(yol, limanlar, gemi_satirlari, olaylar, kalan, uyarilar, simdi, not_, ai
         _bicimle(sayfa)
 
     b = lineup.BILINMIYOR
+    sayfa = kitap.create_sheet("Gelmekte olan")
+    _yaz(sayfa, GELEN_BASLIK)
+    sira = {l.ad: i for i, l in enumerate(LIMANLAR)}
+    for s in sorted(gelen_satirlari, key=lambda s: sira[s["liman"]]):
+        _yaz(sayfa, [s["liman"], _tsi(s["eta"]), s["gemi"] or b, s["imo"] or b,
+                     s["tip"] or _tip(s["ais_tip"]), s["dwt"], s["nereden"] or b, _tsi(s["cikis"]),
+                     GELEN_HAL[s["hal"]], s["urun"], s["tonaj"], s["varis"], s["draft"],
+                     _tsi(s["son_sinyal"]), GELEN_KAYNAK[s["kaynak"]], s["mmsi"]])
+    _bicimle(sayfa)
+
     sayfa = kitap.create_sheet("Gecmis")
     _yaz(sayfa, SEFER_BASLIK)
     for s in sorted(seferler, key=lambda s: s["yaklasma"], reverse=True):

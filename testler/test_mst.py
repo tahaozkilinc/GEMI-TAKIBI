@@ -27,7 +27,7 @@ AYRINTI = {"ais_type": 74, "draught": 7.4, "destination": "TR SSX", "eta": "2027
 def sunucu(monkeypatch):
     """Dokumandaki zarf ve baslik bicimini taklit eden yerel sunucu."""
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
-    durum = {"istekler": [], "alan": [], "toplu": [], "hata": None}
+    durum = {"istekler": [], "alan": [], "toplu": [], "hata": None, "beklenen": {}}
 
     class Isleyici(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -42,6 +42,9 @@ def sunucu(monkeypatch):
             else:
                 if u.path.endswith("/account/info"):
                     veri = {"available_coins": 635, "expire_date": None, "is_trial": True}
+                elif u.path.endswith("/port/estimate"):
+                    veri = durum["beklenen"].get(q["unloco"])
+                    kredi = len(veri or [])
                 elif u.path.endswith("/vessel/bulk"):
                     veri = [k for k in durum["toplu"] if str(k["mmsi"]) in q["mmsi"].split(",")]
                 else:
@@ -50,6 +53,8 @@ def sunucu(monkeypatch):
                             and float(q["minlon"]) <= k["lng"] <= float(q["maxlon"])]
                     kredi = len(veri) * (3 if q["response"] == "extended" else 1)
                 govde = {"status": "success", "data": veri}
+                if veri is None:
+                    kod, govde = 404, {"status": "error", "code": "ERR_NOT_FOUND"}
             self.send_response(kod)
             self.send_header("X-Credit-Charged", str(kredi))
             self.end_headers()
@@ -162,3 +167,59 @@ def test_ana_program_https_adresinde_mst_kullanir(sunucu, monkeypatch, capsys):
     assert toplayici.main(["--test"]) == 0
     satir = next(s for s in capsys.readouterr().out.splitlines() if "Constanta" in s)
     assert satir.split() == ["Romanya", "Constanta", "1", "1", "1"]
+
+
+BEKLENEN = {"mmsi": 677072000, "imo": 7414183, "vessel_name": "MODY M", "vtype": 7,
+            "vessel_type": "Bulk Carrier", "dwt": 6085, "eta_utc": "2026-12-29T19:19:32Z",
+            "eta_local": "2026-12-29T21:19:32"}
+
+
+def sor(sunucu, *limanlar):
+    return mst.gelenleri_sor(sunucu["adres"], "GIZLI-ANAHTAR", limanlar, SIMDI)
+
+
+def test_beklenen_varis_dokumandaki_kayit(sunucu):
+    sunucu["beklenen"] = {"TRSSX": [BEKLENEN, {**BEKLENEN, "mmsi": 2, "vtype": 6}]}
+    sonuc, hata = sor(sunucu, "Samsun")
+    assert hata is None and sonuc["Samsun"]["sonuc"] == "tamam"
+    assert sonuc["Samsun"]["gemiler"] == [       # yolcu gemisi elenir
+        {"mmsi": 677072000, "ad": "MODY M", "imo": 7414183, "ais_tip": 70, "tip": "Bulk Carrier",
+         "dwt": 6085, "eta": "2026-12-29T19:19:32+00:00"}]
+
+
+def test_kaynagin_tanimadigi_liman_bos_liman_sayilmaz(sunucu):
+    sunucu["beklenen"] = {"TRSSX": [], "RUAZO": [BEKLENEN]}
+    sonuc, hata = sor(sunucu, "Samsun", "Taman", "Rostov-Azov")
+    assert hata is None
+    assert {l: s["sonuc"] for l, s in sonuc.items()} == \
+        {"Samsun": "tamam", "Taman": "bulunamadi", "Rostov-Azov": "tamam"}
+
+
+@pytest.mark.parametrize("yanit, istek", [
+    ((403, {"status": "error", "code": "ERR_NOACCESS"}), 1), ((500, b"<html>"), 2)])
+def test_beklenen_varis_hatasinda_liman_sonuca_yazilmaz(sunucu, yanit, istek):
+    sunucu["hata"] = yanit
+    sonuc, hata = sor(sunucu, "Samsun", "Mersin")
+    assert sonuc == {} and hata and "GIZLI" not in hata
+    assert len(sunucu["istekler"]) == istek
+
+
+def test_normal_calismada_beklenen_varis_hatasi_calismayi_durdurmaz(sunucu, monkeypatch, tmp_path):
+    from openpyxl import load_workbook
+
+    from test_toplayici import SahteVeritabani
+    monkeypatch.setattr(toplayici, "KOK", tmp_path)
+    monkeypatch.setattr(toplayici, "Veritabani", SahteVeritabani)
+    for ad, deger in (("AIS_ADRESI", sunucu["adres"]), ("AIS_ANAHTARI", "GIZLI-ANAHTAR"),
+                      ("SUPABASE_URL", "https://x"), ("SUPABASE_ANAHTARI", "GIZLI")):
+        monkeypatch.setenv(ad, deger)
+    sunucu["alan"] = [kayit(1, **AYRINTI)]
+    eta = (SIMDI + timedelta(days=2)).isoformat()
+    sunucu["beklenen"] = {"TRMER": [{**BEKLENEN, "eta_utc": eta}]}
+    assert toplayici.main([]) == 0
+    icerik = SahteVeritabani.kayit[4]["icerik"]
+    assert {(g["gemi"], g["liman"], g["nereden"]) for g in icerik["gelenler"]} == \
+        {("MODY M", "Mersin", None), ("OCEAN STAR", "Samsun", "Constanta")}
+    assert icerik["tahminler"]["Mersin"]["sonuc"] == "tamam"
+    sayfa = load_workbook(next((tmp_path / "rapor").iterdir()))["Gelmekte olan"]
+    assert [r[0] for r in sayfa.iter_rows(min_row=2, values_only=True)] == ["Samsun", "Mersin"]

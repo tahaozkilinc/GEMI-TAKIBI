@@ -25,6 +25,9 @@ class SahteVeritabani:
     def seferleri_oku(self, baslangic):
         return {}
 
+    def panel_oku(self):
+        return {}
+
     def kaydet(self, *kayit):
         SahteVeritabani.kayit = kayit
 

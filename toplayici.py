@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 import ais
 import gecmis
+import gelenler
 import lineup
 import mst
 import rapor
@@ -146,6 +147,9 @@ def main(argv=None):
                        if g["bekleme_baslangic"] or
                        (gecmis.durdu_mu(g["sefer"]) and gecmis.acik_mi(g["sefer"]))}
         toplam, hata = mst.topla(adres, anahtar, a.test, bekleyenler)
+        if a.test:
+            # Tek liman yeter: anahtarin bu sorguya izni var mi, onu gosterir.
+            mst.gelenleri_sor(adres, anahtar, ["Samsun"], datetime.now(timezone.utc))
     else:
         log.info("AIS dinleniyor: %d saniye", a.sure)
         toplam, hata = asyncio.run(ais.topla(adres, anahtar, a.sure))
@@ -171,10 +175,16 @@ def main(argv=None):
         # Ayni sefer iki kez yazilacaksa sonuncusu gecerlidir.
         seferler = {(s["mmsi"], s["liman"], s["yaklasma"]): s for s in seferler}
         gecmis_satirlari = {**vt.seferleri_oku(simdi - GECMIS_SURESI), **seferler}
+        tahminler = vt.panel_oku().get("tahminler") or {}
+        if adres.startswith("http"):
+            # Bu sorgu yardimci bilgidir; hatasi calismayi basarisiz saymaz, sayfada yazar.
+            tahminler.update(mst.gelenleri_sor(
+                adres, anahtar, gelenler.sorulacaklar(tahminler, simdi), simdi)[0])
+        gelen_satirlari = gelenler.hazirla(gemiler, tahminler, eslesen, simdi)
         liman_satirlari, gemi_satirlari = rapor.hazirla(
             gemiler, sinyaller, set(toplam.gemiler), eslesen)
         rapor.yaz(yol, liman_satirlari, gemi_satirlari, olaylar, kalan, uyarilar, simdi,
-                  not_, kaynak, gecmis_satirlari.values())
+                  not_, kaynak, gecmis_satirlari.values(), gelen_satirlari)
         log.info("Rapor: %s (line-up satiri: %d, eslesen: %d)", yol.name, len(satirlar),
                  len(satirlar) - len(kalan))
         vt.kaydet(list(degisen.values()), olaylar, list(seferler.values()), {
@@ -182,7 +192,8 @@ def main(argv=None):
             "liman_sinyalleri": {l.ad: sinyaller[l.ad] for l in LIMANLAR}},
             {"id": 1, "zaman": simdi, "icerik": {
                 "not": not_, "kaynak": kaynak, "limanlar": liman_satirlari,
-                "gemiler": gemi_satirlari}})
+                "gemiler": gemi_satirlari, "gelenler": gelen_satirlari,
+                "tahminler": tahminler}})
         log.info("Kaydedilen gemi: %d, olay: %d, sefer: %d", len(degisen), len(olaylar),
                  len(seferler))
 

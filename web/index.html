@@ -94,6 +94,7 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; white-sp
 #limanlar tr[data-liman]:hover button { text-decoration: underline; }
 #limanlar tr.secili td { background: color-mix(in srgb, var(--mavi) 14%, transparent); }
 #limanlar .bolge td { font-weight: 650; padding-top: 11px; }
+.cubuklu { width: 26%; }
 .cubuk { display: block; margin-top: 7px; height: 10px; border-radius: 0 4px 4px 0; background: var(--mavi); min-width: 2px; }
 
 .kaydir { overflow-x: auto; }
@@ -105,7 +106,7 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .liste th button { background: none; border: 0; padding: 7px 0; min-height: 0; font-weight: 600; color: inherit; text-align: inherit; }
 .liste th[aria-sort] button { color: var(--yazi); text-decoration: underline; text-underline-offset: 4px; }
 .liste td:first-child { font-weight: 600; }
-@media (min-width: 1041px) { .liste .gemi-adi { white-space: nowrap; } }
+@media (min-width: 1181px) { .liste .gemi-adi { white-space: nowrap; } }
 .alt { display: block; font-weight: 400; font-size: 13px; color: var(--soluk); }
 .isaretli { border-left: 3px solid var(--uyari); padding-left: 7px; }
 .sekmeler { display: flex; gap: 4px; margin-right: auto; }
@@ -129,7 +130,9 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
 .yukleniyor { opacity: .55; }
 
 /* Dar ekranda genis tablolar karta donusur; bilinmeyen alanlar yer kaplamaz. */
-@media (max-width: 1040px) {
+@media (max-width: 1180px) {
+  .cubuklu { display: none; }
+  #limanlar td, #limanlar th, #limanlar td.sag, #limanlar th.sag { padding-right: 8px; }
   .liste thead { display: none; }
   .liste { display: block; }
   .liste tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 28px; }
@@ -143,7 +146,8 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
   .liste .alt { display: inline; margin-left: 6px; }
   .liste td:first-child .alt, .liste .alt + .alt { display: block; margin: 0; }
 }
-@media (max-width: 760px) { .ust { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .ust { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) { #limanlar { font-size: 12.5px; } #limanlar td.soluk { white-space: normal; } #limanlar th { font-size: 11.5px; } #limanlar button { font-size: inherit; } .kutu { padding: 11px !important; } }
 @media (max-width: 700px) {
   header, main { padding-left: 14px; padding-right: 14px; }
   main { padding-top: 14px; } main, .bolum { gap: 16px; }
@@ -225,7 +229,7 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
       </section>
       <section class="kutu">
         <h2>Limanlar</h2>
-        <table id="limanlar"><thead><tr><th>Liman</th><th class="sag">Bekleyen</th><th style="width:34%"></th><th class="sag">En uzun</th></tr></thead><tbody></tbody></table>
+        <table id="limanlar"><thead><tr><th>Liman</th><th class="sag">Bekleyen</th><th class="cubuklu"></th><th class="sag">En uzun</th><th class="sag">Gelen</th></tr></thead><tbody></tbody></table>
         <p class="gosterge">Veri yok, limanda gemi olmadığı anlamına gelmez; o bölgeden sinyal alınamamıştır.</p>
       </section>
     </div>
@@ -235,6 +239,14 @@ dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6
       <button id="gemi-daha" hidden></button>
       <p class="bos" id="gemi-bos" hidden></p>
       <p class="gosterge">Bekleme süresi, geminin ilk görüldüğü andan son sinyale kadardır; gerçek süre daha uzun olabilir. Dar ekranda bilinmeyen bilgiler yazılmaz. Ürün ve tonaj line-up dosyalarından gelir.</p>
+    </section>
+    <section class="kutu">
+      <h2 id="gelen-baslik"></h2>
+      <div class="kaydir"><table id="gelenler" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
+      <button id="gelen-daha" hidden></button>
+      <p class="bos" id="gelen-bos" hidden></p>
+      <p class="gosterge" id="gelen-not"></p>
+      <p class="gosterge">Listede olmayan gemi de gelebilir: uydu verisi yoktur, açık denizdeki gemi kaynağa görünmeyebilir. Varışını bildirmiş ama henüz yola çıkmamış gemiler de sayılır. Çıkış limanı yalnızca gemi izlenen limanlarda görüldüyse bilinir.</p>
     </section>
     <section class="kutu">
       <h2>Son 7 günün olayları</h2>
@@ -283,7 +295,7 @@ const SUTUNLAR = [["gemi", "Gemi"], ["liman", "Liman"], ["bekleme_saat", "Beklem
   ["son_sinyal", "Son sinyal"], ["durum", "Durum"]];
 
 let ayar = oku("gt_ayar"), oturum = oku("gt_oturum"), veri = null, olaylar = [];
-let sirala = { alan: "bekleme_saat", yon: -1 }, olaySiniri = 15, gemiSiniri = innerWidth <= 700 ? 15 : 40;
+let sirala = { alan: "bekleme_saat", yon: -1 }, olaySiniri = 15, gemiSiniri = innerWidth <= 700 ? 15 : 40, gelenSiniri = innerWidth <= 700 ? 10 : 25;
 
 function oku(ad) { try { return JSON.parse(localStorage.getItem(ad)); } catch { return null; } }
 function sakla(ad, deger) {
@@ -320,6 +332,8 @@ const GORUNEN = {
   "Bandirma": "Bandırma",
   "Iskenderun": "İskenderun",
   "Kuru yuk": "Kuru yük",
+  "Bulk Carrier": "Dökme yük gemisi",
+  "General Cargo": "Genel kargo",
   "sinyal kaybi": "sinyal kaybı",
   "sinyal kesikken ayrilmis": "sinyal kesikken ayrılmış",
   "sinyal kesildi, ayrilis ani bilinmiyor": "sinyal kesildi, ayrılış anı bilinmiyor",
@@ -443,7 +457,7 @@ function limanSec(ad, kaydir) {
   if (sec && ![...$("s-liman").options].some((o) => o.value === ad)) { $("s-bolge").value = ""; secenekler(); }
   $("s-liman").value = sec ? ad : ""; ciz();
   // Telefonda liste haritanin cok altinda; secimin sonucu gorunsun.
-  if (sec && kaydir && innerWidth <= 760) $("gemi-baslik").scrollIntoView({ block: "start" });
+  if (sec && kaydir && innerWidth <= 800) $("gemi-baslik").scrollIntoView({ block: "start" });
 }
 
 function ciz() {
@@ -466,18 +480,25 @@ function ciz() {
     : yas > 9 ? "Veri " + Math.round(yas) + " saattir güncellenmedi. GitHub Actions sayfasını kontrol edin."
     : !veriVar.length ? "Son çalışmada hiçbir limandan veri gelmedi. " + (veri.icerik.not || "") : "");
 
+  // "Gelen" bir liman icindir: Turkiye suzgeci varilacak limana bakar.
+  const gelenler = (veri.icerik.gelenler || []).filter((g) => (!tr || g.bolge === "Turkiye") && (!ara || [g.gemi, g.imo, g.mmsi, g.urun, g.varis, g.liman, t(g.liman), g.nereden, t(g.nereden)]
+    .some((x) => sade(x).includes(ara))));
+  const gelenSayi = {}; gelenler.forEach((g) => { gelenSayi[g.liman] = (gelenSayi[g.liman] || 0) + 1; });
+  const gelenSecilen = gelenler.filter(limanUyar);
+  const gelenYok = !gelenSecilen.length && !limanlar.filter(limanUyar).some((l) => soruldu(l.liman));
   const kapsam = limanlar.filter(limanUyar), enUzun = Math.max(...secilen.map((g) => g.bekleme_saat));
   const veriYok = kapsam.length && kapsam.every((l) => !l.sinyal) && !secilen.length;
   $("sayilar").replaceChildren(...[
     ["Bekleyen gemi", veriYok ? "veri yok" : sayi(secilen.length)],
+    ["Gelmekte olan", gelenYok ? "veri yok" : sayi(new Set(gelenSecilen.map((g) => g.mmsi)).size)],
     ["Türkiye varışı bildiren", veriYok ? "veri yok" : sayi(secilen.filter((g) => g.turkiye).length)],
     ["Ürünü bilinen", veriYok ? "veri yok" : sayi(secilen.filter((g) => g.urun !== BILINMIYOR).length)],
     ["En uzun bekleme", secilen.length ? sure(enUzun) : "-"],
     ["Veri gelen liman", kapsam.filter((l) => l.sinyal).length + " / " + kapsam.length],
   ].map(([a, d]) => el("div", {}, el("dt", {}, a), el("dd", {}, d))));
 
-  haritaCiz(limanlar, say, limanUyar); limanCiz(limanlar.filter((l) => !bolge || l.bolge === bolge), say, liman);
-  gemiCiz(secilen); olayCiz(limanlar.filter(limanUyar).map((l) => l.liman), bolge || liman, ara, tr);
+  haritaCiz(limanlar, say, limanUyar); limanCiz(limanlar.filter((l) => !bolge || l.bolge === bolge), say, liman, gelenSayi);
+  gemiCiz(secilen); gelenCiz(gelenSecilen); olayCiz(limanlar.filter(limanUyar).map((l) => l.liman), bolge || liman, ara, tr);
 }
 
 // Yakin limanlarin isaretlerini, ust uste binmeyecek kadar birbirinden uzaklastirir.
@@ -532,17 +553,18 @@ function haritaCiz(limanlar, say, uyarMi) {
     }));
 }
 
-function limanCiz(limanlar, say, secili) {
+function limanCiz(limanlar, say, secili, gelenSayi) {
   const enCok = Math.max(1, ...limanlar.map((l) => (say[l.liman] || []).length));
   let bolge = "";
   $("limanlar").tBodies[0].replaceChildren(...limanlar.flatMap((l) => {
     const s = say[l.liman] || [], ad = el("button", {}, t(l.liman)), sonuc = [];
-    if (l.bolge !== bolge) { bolge = l.bolge; sonuc.push(el("tr", { class: "bolge" }, el("td", { colspan: 4 }, t(bolge)))); }
+    if (l.bolge !== bolge) { bolge = l.bolge; sonuc.push(el("tr", { class: "bolge" }, el("td", { colspan: 5 }, t(bolge)))); }
     const metin = s.length ? s.length : l.sinyal ? 0 : "veri yok";
     const satir = el("tr", { class: l.liman === secili ? "secili" : null, "data-liman": l.liman }, el("td", {}, ad, !l.sinyal && s.length ? el("span", { class: "alt" }, "veri yok, son bilinen") : null),
       el("td", { class: "sag" + (l.sinyal ? "" : " soluk") }, metin),
-      el("td", {}, s.length ? el("span", { class: "cubuk", style: "width:" + (100 * s.length / enCok) + "%" + (l.sinyal ? "" : ";opacity:.45") }) : null),
-      el("td", { class: "sag" }, s.length ? sure(Math.max(...s)) : ""));
+      el("td", { class: "cubuklu" }, s.length ? el("span", { class: "cubuk", style: "width:" + (100 * s.length / enCok) + "%" + (l.sinyal ? "" : ";opacity:.45") }) : null),
+      el("td", { class: "sag" }, s.length ? sure(Math.max(...s)) : ""),
+      el("td", { class: "sag" + (soruldu(l.liman) ? "" : " soluk") }, gelenSayi[l.liman] || (soruldu(l.liman) ? 0 : "veri yok")));
     satir.addEventListener("click", () => limanSec(l.liman, true));      // dugme tiklamasi da buraya gelir
     sonuc.push(satir);
     return sonuc;
@@ -582,10 +604,39 @@ function gemiCiz(gemiler) {
     return hucre(ad, ic(), sag, ["liman", "bekleme_saat", "eta", "son_sinyal", "durum"].includes(a));
   }))));
   $("gemi-daha").hidden = gemiler.length <= gemiSiniri;
-  $("gemi-daha").textContent = "Tumunu göster (" + gemiler.length + ")";
+  $("gemi-daha").textContent = "Tümünü göster (" + gemiler.length + ")";
   $("gemiler").hidden = !gemiler.length; $("gemi-bos").hidden = !!gemiler.length;
   $("gemi-bos").textContent = veri.icerik.gemiler.length ? "Bu seçime uyan bekleyen gemi yok."
     : "Bekleyen gemi kaydı yok. Verisi olmayan limanlarda gemi olabilir.";
+}
+
+/* --- Gelmekte olan gemiler --- */
+const soruldu = (liman) => veri.icerik.tahminler?.[liman]?.sonuc === "tamam";
+const GELEN = {
+  "Gemi": (g) => [gemiDugmesi(g.mmsi, g.gemi), alt([g.tip ? t(g.tip) : g.ais_tip ? (g.ais_tip < 80 ? "Kuru yük" : "Tanker") : "", g.imo && "IMO " + g.imo].filter(Boolean).join(", "))],
+  "Varış limanı": (g) => [t(g.liman)],
+  "Tahmini varış": (g) => (g.eta ? [tek(tarih(g.eta)), alt(kalan(g.eta))] : [soluk(BILINMIYOR)]),
+  "Nereden": (g) => (g.nereden ? [t(g.nereden), alt(g.hal === "limanda" ? "henüz yola çıkmadı" : g.cikis ? tek("çıkış " + tarih(g.cikis)) : null)] : [soluk(BILINMIYOR)]),
+  "Yük": (g) => (g.urun === BILINMIYOR ? [soluk(BILINMIYOR)] : [g.urun, alt(g.tonaj !== BILINMIYOR && (isNaN(g.tonaj) ? g.tonaj : sayi(+g.tonaj)) + " ton")]),
+  "DWT": (g) => (g.dwt ? [sayi(g.dwt)] : [soluk(BILINMIYOR)]),
+  "Bilgi kaynağı": (g) => (g.kaynak === "tahmin" ? ["kaynağın tahmini"] : ["geminin bildirdiği", alt(g.varis)]),
+};
+const kalan = (z) => { const s = (new Date(z) - Date.now()) / 36e5; return s < 0 ? "saati geçti" : s < 1 ? "1 saatten az" : sure(s) + " sonra"; };
+function gelenCiz(liste) {
+  const yer = $("s-liman").value || $("s-bolge").value;
+  $("gelen-baslik").textContent = "Gelmekte olan gemiler" + (yer ? ", " + t(yer) : "") + " (" + liste.length + ")";
+  $("gelenler").tHead.rows[0].replaceChildren(...Object.keys(GELEN).map((ad) => el("th", { class: ad === "DWT" ? "sag" : null }, ad)));
+  $("gelenler").tBodies[0].replaceChildren(...liste.slice(0, gelenSiniri).map((g) => el("tr", {},
+    ...Object.entries(GELEN).map(([ad, f]) => hucre(ad, f(g), ad === "DWT", ad === "Varış limanı")))));
+  $("gelen-daha").hidden = liste.length <= gelenSiniri;
+  $("gelen-daha").textContent = "Tümünü göster (" + liste.length + ")";
+  $("gelenler").hidden = !liste.length; $("gelen-bos").hidden = !!liste.length;
+  const secilen = veri.icerik.limanlar.filter((l) => (!$("s-liman").value || l.liman === $("s-liman").value) && (!$("s-bolge").value || l.bolge === $("s-bolge").value));
+  const eksik = secilen.filter((l) => !soruldu(l.liman)).map((l) => t(l.liman));
+  const zamanlar = secilen.filter((l) => soruldu(l.liman)).map((l) => veri.icerik.tahminler[l.liman].zaman).sort();
+  $("gelen-bos").textContent = eksik.length ? "Bilinen gelen gemi yok; kaynaktan eksik bilgi var." : "Bu seçime uyan gelen gemi bilinmiyor.";
+  $("gelen-not").textContent = (zamanlar.length ? "Beklenen varışlar günde bir kez sorulur; son sorgu " + tarih(zamanlar[0]) + ". " : "")
+    + (eksik.length ? "Kaynaktan beklenen varış bilgisi alınamayan liman: " + eksik.join(", ") + ". Buralarda yalnızca izlenen limanlardan gelen gemiler görünür." : "");
 }
 
 function olayCiz(adlar, limanSuzuluyor, ara, tr) {
@@ -726,6 +777,7 @@ $("yenile").addEventListener("click", yukle);
 $("tum-limanlar").addEventListener("click", () => { $("s-liman").value = ""; ciz(); });
 let haritaEni = 0;      // yazi boyu haritanin genisligine gore secilir
 new ResizeObserver(([o]) => { const en = Math.round(o.contentRect.width); if (veri && en && en !== haritaEni) { haritaEni = en; ciz(); } }).observe($("harita"));
+$("gelen-daha").addEventListener("click", () => { gelenSiniri = Infinity; ciz(); });
 $("gemi-daha").addEventListener("click", () => { gemiSiniri = Infinity; ciz(); });
 $("olay-daha").addEventListener("click", () => { olaySiniri += 50; ciz(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && veri && oturum && Date.now() - new Date(veri.zaman) > 36e5) yukle(); });

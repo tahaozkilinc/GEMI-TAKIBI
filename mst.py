@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import requests
 
 from ais import Toplam, _metin, imo_gecerli
-from limanlar import CIKIS_PAYI_KM, LIMANLAR, kutu
+from limanlar import CIKIS_PAYI_KM, LIMANLAR, UNLOCODE, kutu
 
 log = logging.getLogger("gemi")
 KAYIT_SINIRI = 500
@@ -82,6 +82,22 @@ def coz(k, simdi):
             "eta": f"{eta:%d.%m %H:%M} UTC" if eta else None}
 
 
+def varis_coz(k):
+    """Beklenen varis kaydi; yuk gemisi veya tanker degilse None verir."""
+    mmsi, grup = _sayi(k.get("mmsi"), int), _sayi(k.get("vtype"), int)
+    if not mmsi or grup not in (7, 8):
+        return None
+    imo, eta = _sayi(k.get("imo"), int), _tarih(k.get("eta_utc"))
+    return {"mmsi": mmsi, "ad": _metin(k.get("vessel_name")),
+            "imo": imo if imo_gecerli(imo) else None, "ais_tip": grup * 10,
+            "tip": _metin(k.get("vessel_type")), "dwt": _sayi(k.get("dwt"), int) or None,
+            "eta": eta.isoformat() if eta else None}
+
+
+class LimanYok(RuntimeError):
+    """Kaynak bu limani tanimiyor; "gelen gemi yok" ile karistirilmamali."""
+
+
 class Istemci:
     def __init__(self, adres, anahtar):
         self.taban = adres.rstrip("/") + "/api/v2/"
@@ -102,6 +118,8 @@ class Istemci:
             return govde.get("data") or []
         kod = str(govde.get("code"))
         if "NOT_FOUND" in kod:
+            if yol == "port/estimate":
+                raise LimanYok("liman kaynakta bulunamadi")
             return []
         if c.status_code in (401, 402, 403, 429):
             raise DurdurucuHata(HATALAR.get(kod, f"HTTP {c.status_code} {kod}"))
@@ -113,6 +131,9 @@ class Istemci:
     def alan(self, k, ayrinti):
         return self._al("vessel/zone", minlat=round(k[0], 4), minlon=round(k[1], 4),
                         maxlat=round(k[2], 4), maxlon=round(k[3], 4), response=ayrinti)
+
+    def beklenen(self, kod):
+        return self._al("port/estimate", unloco=kod)
 
     def gemiler(self, mmsiler):
         return self._al("vessel/bulk", mmsi=",".join(map(str, mmsiler)), response="extended")
@@ -169,3 +190,39 @@ def topla(adres, anahtar, test, bekleyenler):
     if hata:
         log.warning(hata)
     return toplam, hata
+
+
+def gelenleri_sor(adres, anahtar, limanlar, simdi):
+    """Limanlara beklenen gemileri sorar (kayit basina 1 kredi).
+
+    ({liman: {"zaman", "sonuc", "gemiler"}}, hata metni) verir. Hata alinan liman
+    sonucta yoktur: eski bilgisi korunur ve sonraki calismada yeniden sorulur.
+    """
+    istemci, sonuc, hatalar = Istemci(adres, anahtar), {}, []
+    for liman in limanlar:
+        kayitlar, taninan, hata = [], False, None
+        for kod in UNLOCODE[liman]:
+            try:
+                kayitlar += istemci.beklenen(kod)
+                taninan = True
+            except LimanYok:
+                pass
+            except DurdurucuHata as e:
+                hatalar.append(f"beklenen varis sorgusu reddedildi: {e}")
+                break
+            except RuntimeError as e:
+                hata = f"beklenen varis {liman}: {e}"
+        if hatalar and hatalar[-1].startswith("beklenen varis sorgusu"):
+            break
+        if hata:
+            hatalar.append(hata)
+            continue
+        gemiler = {g["mmsi"]: g for g in filter(None, map(varis_coz, kayitlar))}
+        sonuc[liman] = {"zaman": simdi.isoformat(), "sonuc": "tamam" if taninan else "bulunamadi",
+                        "gemiler": list(gemiler.values())}
+    log.info("Beklenen varis: %d liman soruldu, %d gemi, %d kredi", len(sonuc),
+             sum(len(s["gemiler"]) for s in sonuc.values()), istemci.harcanan)
+    hata = "; ".join(hatalar).replace(anahtar, "***") or None
+    if hata:
+        log.warning(hata)
+    return sonuc, hata

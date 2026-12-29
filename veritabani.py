@@ -58,6 +58,11 @@ class Veritabani:
             return set()
         return {ad for ad, n in c[0]["liman_sinyalleri"].items() if n}
 
+    def panel_oku(self):
+        """Web sayfasina yazilan son ozet; henuz yoksa bos."""
+        c = self._istek("GET", "gt_panel", params={"select": "icerik"}).json()
+        return c[0]["icerik"] if c else {}
+
     def seferleri_oku(self, baslangic):
         """O gunden beri limanda gorulen seferler: {(mmsi, liman, yaklasma): satir}."""
         sonuc = {}

@@ -19,6 +19,16 @@ BOLGELER = ("Rusya", "Ukrayna", "Romanya", "Bulgaristan", "Turkiye")
 # Bir limandan bu mesafede hic AIS mesaji yoksa o liman icin "veri yok" denir.
 VERI_YARICAPI_KM = 30
 
+# UN/LOCODE listesinden (unece.org) dogrulandi. Beklenen varis sorgusunda kullanilir.
+UNLOCODE = {
+    "Novorossiysk": ("RUNVS",), "Taman": ("RUTAM",), "Kavkaz": ("RUKZP",),
+    "Rostov-Azov": ("RURND", "RUAZO"), "Odesa": ("UAODS",), "Chornomorsk": ("UAILK",),
+    "Pivdennyi": ("UAYUZ",), "Izmail": ("UAIZM",), "Reni": ("UARNI",),
+    "Constanta": ("ROCND",), "Sulina (Tuna girisi)": ("ROSUL",), "Varna": ("BGVAR",),
+    "Burgas": ("BGBOJ",), "Samsun": ("TRSSX",), "Tekirdag": ("TRTEK",),
+    "Bandirma": ("TRBDM",), "Mersin": ("TRMER",), "Iskenderun": ("TRISK",),
+}
+
 CIKIS_PAYI_KM = 2.0        # daire kenarindaki salinim icin pay
 
 

@@ -142,6 +142,10 @@ krediyi, ayrica normal kullanimin aylik kredi tahminini gorursunuz:
   200.000'in altindaysa  185 EUR'luk plan yeter
   daha fazlaysa          350 EUR'luk plan gerekir, ya da araligi uzatin
 
+"Beklenen varis" satiri, Samsun'a gelmekte olan gemi sorgusunun sonucudur.
+Orada hata yaziyorsa anahtarin bu sorguya izni yoktur; geri kalan calisir ama
+baska denizlerden gelen gemiler listelenemez.
+
 Tablodaki sutunlar:
   Gemi        liman cevresinde sinyali alinan her tur gemi
   Yuk/tanker  bunlardan kuru yuk gemisi veya tanker oldugu bilinenler
@@ -221,6 +225,7 @@ bolumunden "gemi-raporu" dosyasini indirin (zip icinde Excel). Raporlar
 
   Ozet                 Her liman icin veri durumu ve bekleyen gemi sayisi
   Rusya ... Turkiye    Bolge bolge bekleyen gemiler
+  Gelmekte olan        Izlenen limanlara gelen gemiler, tahmini varis zamani
   Gecmis               Son 90 gunun liman ugrayislari
   Olaylar              Bu calismada tespit edilen degisiklikler
   Line-up eslesmeyen   Eslesmeyen line-up satirlari ve nedeni
@@ -228,6 +233,23 @@ bolumunden "gemi-raporu" dosyasini indirin (zip icinde Excel). Raporlar
 
 Bekleme suresi, programin gemiyi ilk gordugu andan baslar. Ilk calismada
 hepsi 0 gorunur; gercek sure daha uzun olabilir.
+
+
+GELMEKTE OLAN GEMILER
+---------------------
+Iki kaynak birlestirilir:
+
+  Kaynagin tahmini       MyShipTracking'in limana bekledigi gemiler. Gemi
+                         nereden gelirse gelsin listelenir; cikis limanini
+                         vermez. Gunde bir kez, gemi basina 1 kredi.
+  Geminin bildirdigi     Izlenen 18 limanda gorulmus gemilerin AIS'e yazdigi
+                         varis. Cikis limani ve cikis zamani da bilinir.
+                         "Henuz yola cikmadi": gemi hala o limandadir.
+
+Listede olmayan gemi de gelebilir: uydu verisi yoktur, acik denizdeki gemi
+kaynaga gorunmeyebilir. "Veri yok" yazan limanda kaynak soruyu yanitlamamistir;
+gelen gemi yok demek degildir. Bu sorgunun kredisi aylik tahmine dahil
+degildir; Actions kaydindaki "Beklenen varis" satirinda gunluk tutari yazar.
 
 
 GECMIS KAYITLARI NASIL TUTULUR
@@ -305,7 +327,10 @@ Denendi:
     veritabanina yazildi; 256 ugrayisin sureleri planla karsilastirildi.
   - Web sayfasi: gecici veritabani, yapay veri ve gercek tarayiciyla
     (bilgisayar ve telefon boyutu). Girissiz ve izinsiz hesap veri goremedi.
+  - Gelmekte olan gemiler: dokumandaki ornek kaydi donen yapay sunucuyla.
 Denenmedi:
+  - Beklenen varis sorgusunun gercek anahtarla yaniti; deneme anahtarinin bu
+    sorguya izni olup olmadigi, hangi limanlari tanidigi ve kac kredi tuttugu.
   - Web sayfasinin gercek Supabase girisiyle ve GitHub Pages'te acilmasi.
   - Gercek MyShipTracking anahtariyla sorgu ve Karadeniz kapsamasi.
   - Sizin Supabase projenize kayit.
