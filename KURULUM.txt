@@ -169,8 +169,13 @@ kez yeter; otomatik calismayi ucretli plana gecmeden ACMAYIN.
 
 ADIM 9 - WEB SAYFASINI ACIN (ISTEGE BAGLI)
 ------------------------------------------
-Sayfa bekleyen gemileri harita ve liste halinde gosterir; telefonda da
-calisir. Sayfa dosyasinin icinde gemi bilgisi yoktur: bilgi ancak izin
+Sayfada iki sekme vardir, telefonda da calisir:
+  Simdi    Limanlardaki anlik durum: harita, liman listesi, bekleyen gemiler
+  Gecmis   Hangi gemi limana ne zaman yaklasti, demirde ve rihtimda ne kadar
+           kaldi, ne zaman ayrildi, nereye gitti; limanlarin 30 gunluk ozeti
+Bir geminin adina tiklayinca o geminin butun eski ugrayislari acilir.
+
+ Sayfa dosyasinin icinde gemi bilgisi yoktur: bilgi ancak izin
 verdiginiz bir hesapla giris yapilinca Supabase'den gelir. Once Adim 8'deki
 normal calismayi en az bir kez basariyla yapin.
 
@@ -216,12 +221,44 @@ bolumunden "gemi-raporu" dosyasini indirin (zip icinde Excel). Raporlar
 
   Ozet                 Her liman icin veri durumu ve bekleyen gemi sayisi
   Rusya ... Turkiye    Bolge bolge bekleyen gemiler
+  Gecmis               Son 90 gunun liman ugrayislari
   Olaylar              Bu calismada tespit edilen degisiklikler
   Line-up eslesmeyen   Eslesmeyen line-up satirlari ve nedeni
   Aciklama             Terimlerin anlami
 
 Bekleme suresi, programin gemiyi ilk gordugu andan baslar. Ilk calismada
 hepsi 0 gorunur; gercek sure daha uzun olabilir.
+
+
+GECMIS KAYITLARI NASIL TUTULUR
+------------------------------
+Gecmis, ilk normal calismadan itibaren birikir; daha eskisi getirilemez.
+Kayitlar Supabase'de kalir, program silmez.
+
+  Yaklasma       Geminin liman alaninda ilk goruldugu an. Program 4 saatte
+                 bir baktigi icin gercek an 4 saate kadar daha erken olabilir.
+                 "Daha once gelmis olabilir" yaziyorsa o limandan bir onceki
+                 calismada hic veri gelmemistir (ilk calismada hepsi boyledir).
+  Demirde/Rihtimda  En az sure. Iki bakis arasindaki gecis sayilmaz.
+  Ayrilis        Geminin liman alani disinda ilk goruldugu an.
+  Gittigi yer    "Orada goruldu" yaziyorsa program gemiyi izlenen 18 limandan
+                 birinde gercekten gormustur. "Geminin bildirdigi" ise
+                 personelin AIS'e yazdigi varistir; eski veya yanlis olabilir.
+                 Izlenmeyen limana (ornek: Misir) gidis gorulemez.
+  Tahmini: yuklemis / bosaltmis
+                 Yalnizca draft farkindan cikarilir; kesin bilgi degildir.
+  Yuk            Line-up dosyasindan, yalnizca o liman yukleme veya varis
+                 limani olarak geciyorsa yazilir.
+
+Durmadan gecen gemiler yazilmaz. 7 gun duyulmayan geminin kaydi "ayrilis ani
+bilinmiyor" diye kapatilir.
+
+Limandan ayrilan gemiyi yakalamak icin program, listede olup o an gorunmeyen
+gemileri ayrica sorar. Baglanti testindeki aylik kredi tahmini bunu icermez;
+tahmin plan sinirina yakinsa bir ust plani dusunun.
+
+MyShipTracking kullanimini birakirsaniz sartlari geregi ondan alinan veriyi,
+yani gecmisi de silmeniz gerekir.
 
 
 SORUN GIDERME
@@ -264,6 +301,8 @@ Denendi:
   - MyShipTracking baglantisi: resmi dokumandaki bicimi taklit eden yapay
     sunucuyla. Gercek adrese yalnizca anahtarsiz istek atildi; hata yaniti
     dokumandaki bicimdeydi.
+  - Gecmis: 140 yapay geminin 25 gunluk hareketi 4 saatlik adimlarla gecici
+    veritabanina yazildi; 256 ugrayisin sureleri planla karsilastirildi.
   - Web sayfasi: gecici veritabani, yapay veri ve gercek tarayiciyla
     (bilgisayar ve telefon boyutu). Girissiz ve izinsiz hesap veri goremedi.
 Denenmedi:

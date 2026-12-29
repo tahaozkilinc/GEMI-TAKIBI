@@ -52,8 +52,9 @@ h2 { font-size: 16px; margin: 0 0 10px; }
 
 header { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
   padding: 12px 24px; background: var(--yuzey); border-bottom: 1px solid var(--cizgi); }
-header .soluk { margin-right: auto; }
-main { max-width: 1440px; margin: 0 auto; padding: 18px 24px 48px; display: grid; gap: 22px; }
+
+.bolum { display: grid; gap: 22px; min-width: 0; }
+main { grid-template-columns: minmax(0, 1fr); max-width: 1440px; margin: 0 auto; padding: 18px 24px 48px; display: grid; gap: 22px; }
 .serit { border-left: 4px solid var(--uyari); background: var(--yuzey); padding: 10px 14px; margin: 0; }
 .suzgec { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .suzgec input[type=search] { flex: 1 1 220px; max-width: 340px; }
@@ -92,14 +93,27 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
 .cubuk { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--mavi); min-width: 2px; }
 
 .kaydir { overflow-x: auto; }
-#gemiler { min-width: 1120px; }
+.liste { min-width: 1120px; }
+#liman-ozeti { min-width: 640px; }
+.liste th { padding: 7px 10px 7px 0; white-space: nowrap; }
 #gemiler th { padding: 0 10px 0 0; }
-#gemiler th button { background: none; border: 0; padding: 7px 0; min-height: 0; font-weight: 600; color: inherit; text-align: inherit; white-space: nowrap; }
-#gemiler th[aria-sort] button { color: var(--yazi); text-decoration: underline; text-underline-offset: 4px; }
-#gemiler td:first-child { font-weight: 600; }
+.liste th button { background: none; border: 0; padding: 7px 0; min-height: 0; font-weight: 600; color: inherit; text-align: inherit; }
+.liste th[aria-sort] button { color: var(--yazi); text-decoration: underline; text-underline-offset: 4px; }
+.liste td:first-child { font-weight: 600; }
 .alt { display: block; font-weight: 400; font-size: 13px; color: var(--soluk); }
 .isaretli { border-left: 3px solid var(--uyari); padding-left: 7px; }
-#gemi-daha, #olay-daha { margin-top: 12px; }
+.sekmeler { display: flex; gap: 4px; margin-right: auto; }
+.sekmeler button { border-color: transparent; background: none; }
+.sekmeler button[aria-pressed=true] { background: var(--zemin); border-color: var(--kenar); font-weight: 650; }
+.gemi-adi { background: none; border: 0; padding: 0; min-height: 0; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--kenar); text-underline-offset: 3px; }
+dialog { color: var(--yazi); background: var(--yuzey); border: 1px solid var(--kenar); border-radius: 8px; padding: 20px; width: min(660px, calc(100vw - 24px)); max-height: 86vh; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog .bas { position: sticky; top: -20px; background: var(--yuzey); padding: 6px 0; display: flex; gap: 14px; justify-content: space-between; align-items: start; }
+#sefer-listesi { list-style: none; margin: 14px 0 0; padding: 0; }
+#sefer-listesi > li { padding: 12px 0; border-top: 1px solid var(--cizgi); }
+#sefer-listesi dl { display: grid; grid-template-columns: 116px 1fr; gap: 2px 10px; margin: 5px 0 0; }
+#sefer-listesi dt { color: var(--soluk); } #sefer-listesi dd { margin: 0; }
+#gemi-daha, #olay-daha, #gecmis-daha { margin-top: 12px; }
 .bos { padding: 22px 0; color: var(--soluk); }
 
 #olaylar { list-style: none; margin: 0; padding: 0; }
@@ -112,15 +126,16 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
   header h1 { flex-basis: 100%; } header { gap: 6px 8px; } header .soluk { font-size: 13.5px; }
   .sayilar { gap: 12px 28px; } .sayilar dd { font-size: 25px; }
   .suzgec input[type=search] { flex-basis: 100%; max-width: none; }
+  .sekmeler { flex-basis: 100%; order: 3; } .sekmeler button { flex: 1; }
   #harita text { font-size: 21px; }
-  #gemiler { min-width: 0; }
-  #gemiler thead { display: none; }
-  #gemiler, #gemiler tbody, #gemiler tr { display: block; }
-  #gemiler tr { padding: 12px 0; border-bottom: 1px solid var(--kenar); }
-  #gemiler td { display: grid; grid-template-columns: 116px 1fr; gap: 10px; border: 0; padding: 2px 0; text-align: left; }
-  #gemiler td::before { content: attr(data-ad); color: var(--soluk); }
-  #gemiler td:first-child { display: block; font-size: 17px; padding-bottom: 5px; }
-  #gemiler td:first-child::before { content: none; }
+  .liste, #liman-ozeti { min-width: 0; }
+  .liste thead { display: none; }
+  .liste, .liste tbody, .liste tr { display: block; }
+  .liste tr { padding: 12px 0; border-bottom: 1px solid var(--kenar); }
+  .liste td { display: grid; grid-template-columns: 116px 1fr; gap: 10px; border: 0; padding: 2px 0; text-align: left; }
+  .liste td::before { content: attr(data-ad); color: var(--soluk); }
+  .liste td:first-child { display: block; font-size: 17px; padding-bottom: 5px; }
+  .liste td:first-child::before { content: none; }
   #olaylar li { grid-template-columns: 1fr; }
 }
 </style>
@@ -151,6 +166,10 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
   <header>
     <h1>Karadeniz Gemi Takibi</h1>
     <span class="soluk" id="guncelleme"></span>
+    <nav class="sekmeler" aria-label="Gorunum">
+      <button id="sekme-simdi" aria-pressed="true">Simdi</button>
+      <button id="sekme-gecmis" aria-pressed="false">Gecmis</button>
+    </nav>
     <button id="yenile">Yenile</button>
     <button id="cikis">Cikis</button>
   </header>
@@ -161,8 +180,17 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
       <select id="s-liman" aria-label="Liman"></select>
       <input id="s-ara" type="search" placeholder="Gemi, IMO, urun veya varis ara" aria-label="Ara">
       <label><input id="s-tr" type="checkbox"> Yalniz Turkiye varisli</label>
+      <select id="s-sure" aria-label="Donem" hidden>
+        <option value="7">Son 7 gun</option><option value="30" selected>Son 30 gun</option>
+        <option value="90">Son 90 gun</option><option value="">Tum kayitlar</option>
+      </select>
+      <select id="s-durum" aria-label="Durum" hidden>
+        <option value="">Ayrilan ve limanda olan</option><option value="not.is.null">Yalniz ayrilanlar</option>
+        <option value="is.null">Yalniz hala limanda</option>
+      </select>
       <button id="temizle" hidden>Suzgeci temizle</button>
     </div>
+    <div id="simdi" class="bolum">
     <dl class="sayilar" id="sayilar"></dl>
     <div class="ust">
       <section class="kutu">
@@ -182,7 +210,7 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
     </div>
     <section class="kutu">
       <h2 id="gemi-baslik"></h2>
-      <div class="kaydir"><table id="gemiler"><thead><tr></tr></thead><tbody></tbody></table></div>
+      <div class="kaydir"><table id="gemiler" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
       <button id="gemi-daha" hidden></button>
       <p class="bos" id="gemi-bos" hidden></p>
       <p class="gosterge">Bekleme suresi, geminin ilk goruldugu andan son sinyale kadardir; gercek sure daha uzun olabilir. Urun ve tonaj line-up dosyalarindan gelir.</p>
@@ -193,8 +221,31 @@ td.sag, th.sag { text-align: right; font-variant-numeric: tabular-nums; }
       <p class="bos" id="olay-bos" hidden>Bu secimde olay yok.</p>
       <button id="olay-daha" hidden>Daha fazla goster</button>
     </section>
+    </div>
+    <div id="gecmis" class="bolum" hidden>
+      <section class="kutu">
+        <h2 id="gecmis-baslik">Liman ugrayislari</h2>
+        <div class="kaydir"><table id="seferler" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
+        <p class="bos" id="gecmis-bos" hidden></p>
+        <button id="gecmis-daha" hidden>Daha fazla goster</button>
+        <p class="gosterge">Yalnizca limanda duran gemiler yazilir; durmadan gecenler yazilmaz. Program 4 saatte bir baktigi icin zamanlar bu kadar kayabilir. Sureler en az degerdir.</p>
+      </section>
+      <section class="kutu">
+        <h2>Limanlarin son 30 gunu</h2>
+        <div class="kaydir"><table id="liman-ozeti" class="liste"><thead><tr></tr></thead><tbody></tbody></table></div>
+        <p class="bos" id="ozet-bos" hidden>Henuz gecmis kaydi yok.</p>
+        <p class="gosterge">Ortanca: gemilerin yarisi daha az, yarisi daha cok bekledi. Gelis ani bilinmeyen gemiler sureye katilmaz. Bu tablo aramadan ve donem seciminden etkilenmez.</p>
+      </section>
+    </div>
   </main>
 </div>
+
+<dialog id="gemi-penceresi" aria-labelledby="pencere-ad">
+  <div class="bas"><div><h2 id="pencere-ad"></h2><span class="soluk" id="pencere-bilgi"></span></div>
+    <button id="pencere-kapat">Kapat</button></div>
+  <ul id="sefer-listesi"></ul>
+  <p class="bos" id="sefer-bos" hidden></p>
+</dialog>
 
 <script>
 "use strict";
@@ -346,6 +397,7 @@ function secenekler() {
 function limanSec(ad) { $("s-liman").value = $("s-liman").value === ad ? "" : ad; ciz(); }
 
 function ciz() {
+  if (gecmisAcik) { clearTimeout(bekleyen); bekleyen = setTimeout(gecmisYukle, 250); }
   const bolge = $("s-bolge").value, liman = $("s-liman").value, tr = $("s-tr").checked;
   const ara = sade($("s-ara").value.trim());
   const { limanlar, gemiler } = veri.icerik;
@@ -355,7 +407,7 @@ function ciz() {
   const secilen = gemiler.filter((g) => gemiUyar(g) && limanUyar(g));
   // Harita ve liman listesi de ayni aramaya uyar; liman secimi yalnizca vurgular.
   const say = {}; gemiler.filter(gemiUyar).forEach((g) => { say[g.liman] = say[g.liman] || []; say[g.liman].push(g.bekleme_saat); });
-  $("temizle").hidden = !(bolge || liman || tr || ara);
+  $("temizle").hidden = !(bolge || liman || tr || ara || (gecmisAcik && $("s-durum").value));
 
   $("guncelleme").textContent = veri.zaman ? "Son guncelleme: " + tarih(veri.zaman) : "";
   const yas = veri.zaman ? (Date.now() - new Date(veri.zaman)) / 36e5 : 0;
@@ -433,7 +485,7 @@ function gemiCiz(gemiler) {
   $("gemiler").tBodies[0].replaceChildren(...sirali.slice(0, gemiSiniri).map((g) => el("tr", {}, ...SUTUNLAR.map(([a, ad, sag]) => {
     const alt = (x) => (x ? el("span", { class: "alt" }, x) : null);
     const ic = {
-      gemi: () => [deger(g.gemi), alt(g.tip + ", IMO " + g.imo)],
+      gemi: () => [gemiDugmesi(g.mmsi, bos(g.gemi) ? null : g.gemi), alt(g.tip + ", IMO " + g.imo)],
       bekleme_saat: () => [sure(g.bekleme_saat)],
       urun: () => [deger(g.urun), alt([g.lu_islem, g.lu_kaynak, g.lu_tarih && g.lu_tarih.split("-").reverse().join(".")].filter(Boolean).join(", "))],
       varis: () => [deger(g.varis), alt(g.lu_varis && "Line-up: " + g.lu_varis)],
@@ -458,14 +510,127 @@ function olayCiz(adlar, limanSuzuluyor, ara, tr) {
       DRAFT_ARTISI: () => sayi(d.eski) + " m -> " + sayi(d.yeni) + " m", TURKIYE_VARISI: () => d.varis + (d.eta ? ", ETA " + d.eta : "") }[o.tur]?.() || "";
   };
   $("olaylar").replaceChildren(...liste.slice(0, olaySiniri).map((o) => el("li", {}, el("span", { class: "soluk" }, tarih(o.zaman)),
-    el("span", {}, OLAY_ADI[o.tur] || o.tur), el("span", {}, el("strong", {}, o.ad || "MMSI " + o.mmsi), " - ", o.liman || "liman disi",
+    el("span", {}, OLAY_ADI[o.tur] || o.tur), el("span", {}, gemiDugmesi(o.mmsi, o.ad), " - ", o.liman || "liman disi",
       ayrinti(o) ? el("span", { class: "alt" }, ayrinti(o)) : null))));
   $("olay-bos").hidden = !!liste.length; $("olay-daha").hidden = liste.length <= olaySiniri;
 }
 
+/* --- Gecmis --- */
+const SAYFA = 50;
+let gecmisAcik = false, seferler = [], limanOzeti = [], gecmisSira = 0, bekleyen = 0;
+
+const yilli = (z) => new Date(z).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const alt = (x) => (x ? el("span", { class: "alt" }, x) : null);
+const soluk = (x) => el("span", { class: "soluk" }, x);
+function gemiDugmesi(mmsi, ad) {
+  const d = el("button", { class: "gemi-adi", title: "Geminin gecmisini goster" }, ad || "MMSI " + mmsi);
+  d.addEventListener("click", () => gemiPenceresi(mmsi, ad));
+  return d;
+}
+function draftYorumu(s) {
+  const f = s.draft_gelis && s.draft_gidis ? s.draft_gidis - s.draft_gelis : 0;
+  return f >= 0.45 ? "tahmini: yuklemis" : f <= -0.45 ? "tahmini: bosaltmis" : "";
+}
+// Bir seferin gosterilecek parcalari; tablo ve gemi penceresi ayni metni kullanir.
+const SEFER = {
+  yaklasma: (s) => [yilli(s.yaklasma), alt(s.gelis_belirsiz && "daha once gelmis olabilir"), alt(s.nereden && "Onceki: " + s.nereden)],
+  demir: (s) => (s.demir_baslangic ? [sure(s.demir_saat), alt("basladi " + tarih(s.demir_baslangic))] : [soluk("demirlemedi")]),
+  rihtim: (s) => (s.rihtim_baslangic ? [sure(s.rihtim_saat), alt("basladi " + tarih(s.rihtim_baslangic))] : [soluk(s.ayrilis ? "gorulmedi" : "henuz yok")]),
+  ayrilis: (s) => (s.ayrilis ? [yilli(s.ayrilis), alt(s.ayrilis_nedeni !== "baska yerde goruldu" && s.ayrilis_nedeni)]
+    : [el("span", {}, "hala limanda"), alt("son sinyal " + tarih(s.son_gorulme))]),
+  gittigi: (s) => (s.sonraki_liman ? [s.sonraki_liman, alt(tarih(s.sonraki_zaman) + " orada goruldu"), alt(s.varis_gidis && "Bildirdigi: " + s.varis_gidis)]
+    : s.varis_gidis ? [s.varis_gidis, alt(s.ayrilis ? "geminin bildirdigi, dogrulanmadi" : "bildirdigi varis, henuz ayrilmadi")] : [soluk(BILINMIYOR)]),
+  yuk: (s) => (s.urun ? [s.urun + (s.tonaj && s.tonaj !== BILINMIYOR ? ", " + (isNaN(s.tonaj) ? s.tonaj : sayi(+s.tonaj)) + " ton" : ""), alt(s.yuk_bilgi)] : [soluk(BILINMIYOR)]),
+  draft: (s) => (s.draft_gelis ? [sayi(s.draft_gelis) + (s.draft_gidis && s.draft_gidis !== s.draft_gelis ? " -> " + sayi(s.draft_gidis) : ""), alt(draftYorumu(s))] : [soluk(BILINMIYOR)]),
+};
+const SEFER_ADI = { yaklasma: "Yaklasti", demir: "Demirde", rihtim: "Rihtimda", ayrilis: "Ayrildi", gittigi: "Gittigi yer", yuk: "Yuk", draft: "Draft (m)" };
+
+function sorgu(bas) {
+  const p = new URLSearchParams({ select: "*", order: "yaklasma.desc,mmsi", limit: SAYFA, offset: bas });
+  if ($("s-sure").value) p.set("son_gorulme", "gte." + new Date(Date.now() - $("s-sure").value * 864e5).toISOString());
+  if ($("s-liman").value) p.set("liman", "eq." + $("s-liman").value);
+  else if ($("s-bolge").value) p.set("bolge", "eq." + $("s-bolge").value);
+  if ($("s-durum").value) p.set("ayrilis", $("s-durum").value);
+  if ($("s-durum").value === "not.is.null") p.set("order", "ayrilis.desc,mmsi");
+  if ($("s-tr").checked) p.set("turkiyeye", "is.true");
+  // Harf farki (i, I ve Turkce harfler) icin tek karakter jokeri; sorgu isaretleri ayiklanir.
+  const a = $("s-ara").value.trim().replace(/[%*,()"\\:.]/g, " ").replace(/[iI]|[^\x20-\x7e]/g, "_");
+  if (a.trim()) p.set("or", "(" + ["ad", "urun", "varis_gidis", "sonraki_liman"].map((k) => k + ".ilike.*" + a + "*")
+    .concat(/^\d{7}$/.test(a) ? "imo.eq." + a : [], /^\d{9}$/.test(a) ? "mmsi.eq." + a : []).join(",") + ")");
+  return "gt_seferler?" + p;
+}
+function oturumHatasi(h) {
+  if (!(h instanceof OturumBitti)) return false;
+  oturum = null; sakla("gt_oturum", null); $("gemi-penceresi").close(); girisGoster("Oturum suresi doldu, yeniden giris yapin.");
+  return true;
+}
+async function gecmisYukle(devam = false) {
+  const sira = ++gecmisSira;
+  $("gecmis").classList.add("yukleniyor");
+  try {
+    const [yeni, ozet] = await Promise.all([tablo(sorgu(devam ? seferler.length : 0)), devam ? limanOzeti : tablo("gt_liman_ozeti?select=*")]);
+    if (sira !== gecmisSira) return;      // bu arada suzgec degisti
+    seferler = devam ? seferler.concat(yeni) : yeni; limanOzeti = ozet;
+    gecmisCiz(yeni.length === SAYFA);
+  } catch (h) {
+    if (sira === gecmisSira && !oturumHatasi(h)) uyar(h.message);
+  } finally { if (sira === gecmisSira) $("gecmis").classList.remove("yukleniyor"); }
+}
+function gecmisCiz(dahaVar) {
+  const alanlar = ["yaklasma", "demir", "rihtim", "ayrilis", "gittigi", "yuk", "draft"];
+  const satir = (hucreler) => el("tr", {}, ...hucreler.map(([ad, ic, sag]) => el("td", { "data-ad": ad, class: sag ? "sag" : null }, el("div", {}, ...ic))));
+  $("gecmis-baslik").textContent = "Liman ugrayislari (" + seferler.length + (dahaVar ? "+" : "") + ")";
+  $("seferler").tHead.rows[0].replaceChildren(...["Gemi", "Liman", ...alanlar.map((a) => SEFER_ADI[a])].map((a) => el("th", {}, a)));
+  $("seferler").tBodies[0].replaceChildren(...seferler.map((s) => satir([
+    ["Gemi", [gemiDugmesi(s.mmsi, s.ad), alt(s.imo && "IMO " + s.imo)]], ["Liman", [s.liman]],
+    ...alanlar.map((a) => [SEFER_ADI[a], SEFER[a](s)])])));
+  $("seferler").hidden = !seferler.length; $("gecmis-bos").hidden = !!seferler.length;
+  $("gecmis-bos").textContent = limanOzeti.length ? "Bu secime uyan kayit yok." : "Henuz gecmis kaydi yok. Kayitlar normal calismalarla birikir.";
+  $("gecmis-daha").hidden = !dahaVar;
+
+  const l = veri.icerik.limanlar.map((x) => limanOzeti.find((o) => o.liman === x.liman))
+    .filter((o) => o && (!$("s-bolge").value || o.bolge === $("s-bolge").value) && (!$("s-liman").value || o.liman === $("s-liman").value));
+  const ortanca = (d, n) => (n ? [sure(Math.round(d)), alt(n + " gemi")] : [soluk("-")]);
+  $("liman-ozeti").tHead.rows[0].replaceChildren(...["Liman", "Ugrayan gemi", "Ayrilan", "Turkiye varisli", "Demirde ortanca", "Rihtimda ortanca"]
+    .map((a, i) => el("th", { class: i ? "sag" : null }, a)));
+  $("liman-ozeti").tBodies[0].replaceChildren(...l.map((o) => {
+    const d = el("button", { class: "gemi-adi" }, o.liman);
+    d.addEventListener("click", () => limanSec(o.liman));
+    return satir([["Liman", [d]], ["Ugrayan gemi", [o.gelen], 1], ["Ayrilan", [o.ayrilan], 1],
+      ["Turkiye varisli", [o.bolge === "Turkiye" ? "-" : o.turkiyeye], 1],
+      ["Demirde ortanca", ortanca(o.demir_ortanca, o.demir_sayi), 1], ["Rihtimda ortanca", ortanca(o.rihtim_ortanca, o.rihtim_sayi), 1]]);
+  }));
+  $("liman-ozeti").hidden = !l.length; $("ozet-bos").hidden = !!l.length;
+}
+let pencereMmsi = null;
+async function gemiPenceresi(mmsi, ad) {
+  pencereMmsi = mmsi;
+  $("pencere-ad").textContent = ad || "MMSI " + mmsi; $("pencere-bilgi").textContent = "Yukleniyor";
+  $("sefer-listesi").replaceChildren(); $("sefer-bos").hidden = true;
+  if (!$("gemi-penceresi").open) $("gemi-penceresi").showModal();
+  let l = [], hata = "";
+  try { l = await tablo("gt_seferler?select=*&order=yaklasma.desc&limit=100&mmsi=eq." + mmsi); }
+  catch (h) { if (oturumHatasi(h)) return; hata = h.message; }
+  if (pencereMmsi !== mmsi) return;
+  $("pencere-bilgi").textContent = [l[0]?.imo && "IMO " + l[0].imo, "MMSI " + mmsi, l.length && l.length + " ugrayis"].filter(Boolean).join(", ");
+  $("sefer-listesi").replaceChildren(...l.map((s) => el("li", {}, el("strong", {}, s.liman), " ", soluk(s.bolge),
+    el("dl", {}, ...Object.keys(SEFER).flatMap((a) => [el("dt", {}, SEFER_ADI[a]), el("dd", {}, ...SEFER[a](s))])))));
+  $("sefer-bos").hidden = !!l.length; $("sefer-bos").textContent = hata || "Bu geminin gecmis kaydi yok.";
+}
+$("pencere-kapat").addEventListener("click", () => $("gemi-penceresi").close());
+$("gecmis-daha").addEventListener("click", () => gecmisYukle(true));
+function sekme(gecmis) {
+  gecmisAcik = gecmis;
+  $("simdi").hidden = gecmis; $("gecmis").hidden = !gecmis; $("s-sure").hidden = $("s-durum").hidden = !gecmis;
+  $("sekme-simdi").setAttribute("aria-pressed", !gecmis); $("sekme-gecmis").setAttribute("aria-pressed", gecmis);
+  if (veri) ciz();
+}
+$("sekme-simdi").addEventListener("click", () => sekme(false)); $("sekme-gecmis").addEventListener("click", () => sekme(true));
+$("s-sure").addEventListener("change", () => gecmisYukle()); $("s-durum").addEventListener("change", ciz);
+
 $("s-bolge").addEventListener("change", () => { $("s-liman").value = ""; secenekler(); ciz(); });
 $("s-liman").addEventListener("change", ciz); $("s-tr").addEventListener("change", ciz); $("s-ara").addEventListener("input", ciz);
-$("temizle").addEventListener("click", () => { $("s-bolge").value = $("s-ara").value = ""; $("s-tr").checked = false; $("s-liman").value = ""; secenekler(); ciz(); });
+$("temizle").addEventListener("click", () => { $("s-bolge").value = $("s-ara").value = $("s-durum").value = ""; $("s-tr").checked = false; $("s-liman").value = ""; secenekler(); ciz(); });
 $("yenile").addEventListener("click", yukle);
 $("gemi-daha").addEventListener("click", () => { gemiSiniri = Infinity; ciz(); });
 $("olay-daha").addEventListener("click", () => { olaySiniri += 50; ciz(); });

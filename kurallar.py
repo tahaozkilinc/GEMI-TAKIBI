@@ -18,7 +18,7 @@ DRAFT_ESIGI = 0.5          # metre
 
 ALANLAR = ("mmsi", "imo", "ad", "tip", "draft", "draft_referans", "varis", "eta",
            "lat", "lon", "hiz", "nav_durum", "son_sinyal", "liman", "bolge",
-           "bekleme_liman", "bekleme_baslangic", "sinyal_kaybi")
+           "bekleme_liman", "bekleme_baslangic", "sinyal_kaybi", "sefer")
 STATIK = ("imo", "ad", "tip", "draft", "varis", "eta")
 
 # UN/LOCODE listesinde deniz limani islevi olan Turkiye kodlari (harfli olanlar).
@@ -55,6 +55,16 @@ def turkiye_varisi(varis):
         return hedef
     kelimeler = re.findall(r"[A-Z]+", hedef)
     return hedef if any(ad in kelimeler for ad in TR_ADLARI) else None
+
+
+def yer_bul(lat, lon, simdiki):
+    """bul() gibi; ama simdiki limaninin kenarinda salinan gemi disarida sayilmaz."""
+    liman, tur = bul(lat, lon)
+    if liman is None and simdiki:
+        payli, payli_tur = bul(lat, lon, CIKIS_PAYI_KM)
+        if payli and payli.ad == simdiki:
+            return payli, payli_tur
+    return liman, tur
 
 
 def bekliyor_mu(liman, tur, hiz, nav):

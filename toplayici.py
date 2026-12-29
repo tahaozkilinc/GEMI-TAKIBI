@@ -13,11 +13,12 @@ import logging
 import os
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import ais
+import gecmis
 import lineup
 import mst
 import rapor
@@ -27,6 +28,7 @@ from veritabani import Veritabani
 
 log = logging.getLogger("gemi")
 KOK = Path(__file__).parent
+GECMIS_SURESI = timedelta(days=90)   # Excel sayfasi icin; veritabaninda hepsi durur
 
 
 def sinyal_say(gozlemler):
@@ -38,9 +40,12 @@ def sinyal_say(gozlemler):
     return say
 
 
-def isle(eski, gozlemler, sinyaller, simdi):
-    """Kurallari uygular; (tum gemiler, degisen gemiler, olaylar) dondurur."""
-    hepsi, degisen, olaylar = dict(eski), {}, []
+def isle(eski, gozlemler, sinyaller, simdi, onceki_veri=()):
+    """Kurallari uygular; (tum gemiler, degisen gemiler, olaylar, seferler) dondurur.
+
+    onceki_veri: bir onceki calismada sinyal alinan limanlar (gelis ani icin).
+    """
+    hepsi, degisen, olaylar, seferler = dict(eski), {}, [], []
     for g in gozlemler:
         onceki = eski.get(g["mmsi"])
         tip = g.get("tip") or (onceki or {}).get("tip")
@@ -49,11 +54,14 @@ def isle(eski, gozlemler, sinyaller, simdi):
             if onceki and onceki["bekleme_baslangic"]:
                 hepsi[g["mmsi"]] = degisen[g["mmsi"]] = {
                     **onceki, "tip": tip, "bekleme_baslangic": None,
-                    "bekleme_liman": None, "sinyal_kaybi": False}
+                    "bekleme_liman": None, "sinyal_kaybi": False, "sefer": None}
             continue
         if onceki is None and (g.get("lat") is None or bul(g["lat"], g["lon"])[0] is None):
             continue
         durum, yeni = guncelle(onceki, g)
+        durum["sefer"], satirlar = gecmis.guncelle(
+            (onceki or {}).get("sefer"), onceki, durum, g, onceki_veri)
+        seferler += satirlar
         hepsi[g["mmsi"]] = degisen[g["mmsi"]] = durum
         olaylar += yeni
     gorulen = {g["mmsi"] for g in gozlemler}
@@ -61,10 +69,23 @@ def isle(eski, gozlemler, sinyaller, simdi):
     for mmsi, durum in eski.items():
         if mmsi not in gorulen:
             yeni_durum, yeni = sinyal_kontrol(durum, veri_olan, simdi)
-            if yeni:
-                hepsi[mmsi] = degisen[mmsi] = yeni_durum
+            sefer, satirlar = gecmis.sessizlik(durum.get("sefer"), veri_olan, simdi)
+            if yeni or sefer is not durum.get("sefer"):
+                hepsi[mmsi] = degisen[mmsi] = {**yeni_durum, "sefer": sefer}
                 olaylar += yeni
-    return hepsi, list(degisen.values()), olaylar
+                seferler += satirlar
+    return hepsi, degisen, olaylar, seferler
+
+
+def yukleri_isle(hepsi, degisen, seferler, eslesen):
+    """Eslesen line-up bilgisini acik seferlere ekler (hepsi, degisen, seferler guncellenir)."""
+    for mmsi, liste in eslesen.items():
+        sefer = hepsi[mmsi].get("sefer")
+        yeni = gecmis.yuk_ekle(sefer, lineup.ozet(liste))
+        if yeni is not sefer and yeni != sefer:
+            hepsi[mmsi] = degisen[mmsi] = {**hepsi[mmsi], "sefer": yeni}
+            if gecmis.durdu_mu(yeni):
+                seferler.append(gecmis.satir(yeni))
 
 
 def test_ozeti(gozlemler):
@@ -116,13 +137,14 @@ def main(argv=None):
     if not a.test:
         # Once veritabani: ayar hatasi 6 dakika dinledikten sonra ortaya cikmasin.
         vt = Veritabani(*_ortam("SUPABASE_URL", "SUPABASE_ANAHTARI"))
-        eski = vt.gemileri_oku()
+        eski, onceki_veri = vt.gemileri_oku(), vt.onceki_sinyaller(datetime.now(timezone.utc))
         log.info("Veritabaninda kayitli gemi: %d", len(eski))
 
     if adres.startswith("http"):
         log.info("MyShipTracking sorgulaniyor")
         bekleyenler = {m: g["son_sinyal"] for m, g in (eski or {}).items()
-                       if g["bekleme_baslangic"]}
+                       if g["bekleme_baslangic"] or
+                       (gecmis.durdu_mu(g["sefer"]) and gecmis.acik_mi(g["sefer"]))}
         toplam, hata = mst.topla(adres, anahtar, a.test, bekleyenler)
     else:
         log.info("AIS dinleniyor: %d saniye", a.sure)
@@ -134,7 +156,7 @@ def main(argv=None):
         print("\n".join(test_ozeti(gozlemler)))
     else:
         sinyaller = sinyal_say(gozlemler)
-        hepsi, degisen, olaylar = isle(eski, gozlemler, sinyaller, simdi)
+        hepsi, degisen, olaylar, seferler = isle(eski, gozlemler, sinyaller, simdi, onceki_veri)
         satirlar, uyarilar = lineup.oku(KOK / "lineup")
         for u in uyarilar:
             log.warning("Line-up uyarisi: %s", u)
@@ -145,19 +167,24 @@ def main(argv=None):
                         else "AIS kaynagindan hic mesaj gelmedi")
         gemiler, kaynak = list(hepsi.values()), urlsplit(adres).hostname
         eslesen, kalan = lineup.eslestir(gemiler, satirlar, simdi.astimezone(rapor.TSI).date())
+        yukleri_isle(hepsi, degisen, seferler, eslesen)
+        # Ayni sefer iki kez yazilacaksa sonuncusu gecerlidir.
+        seferler = {(s["mmsi"], s["liman"], s["yaklasma"]): s for s in seferler}
+        gecmis_satirlari = {**vt.seferleri_oku(simdi - GECMIS_SURESI), **seferler}
         liman_satirlari, gemi_satirlari = rapor.hazirla(
             gemiler, sinyaller, set(toplam.gemiler), eslesen)
         rapor.yaz(yol, liman_satirlari, gemi_satirlari, olaylar, kalan, uyarilar, simdi,
-                  not_, kaynak)
+                  not_, kaynak, gecmis_satirlari.values())
         log.info("Rapor: %s (line-up satiri: %d, eslesen: %d)", yol.name, len(satirlar),
                  len(satirlar) - len(kalan))
-        vt.kaydet(degisen, olaylar, {
+        vt.kaydet(list(degisen.values()), olaylar, list(seferler.values()), {
             "zaman": simdi, "mesaj_sayisi": toplam.mesaj,
             "liman_sinyalleri": {l.ad: sinyaller[l.ad] for l in LIMANLAR}},
             {"id": 1, "zaman": simdi, "icerik": {
                 "not": not_, "kaynak": kaynak, "limanlar": liman_satirlari,
                 "gemiler": gemi_satirlari}})
-        log.info("Kaydedilen gemi: %d, olay: %d", len(degisen), len(olaylar))
+        log.info("Kaydedilen gemi: %d, olay: %d, sefer: %d", len(degisen), len(olaylar),
+                 len(seferler))
 
     if hata or not toplam.mesaj:
         log.error("SONUC: AIS verisi eksik veya yok. %s", hata or "Hic mesaj gelmedi.")

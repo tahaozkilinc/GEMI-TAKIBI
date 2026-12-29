@@ -29,8 +29,8 @@ def satirlar(sayfa):
 
 
 def test_rapor(tmp_path):
-    hepsi, _, olaylar = toplayici.isle({}, [g(varis="=1+1", imo=9074729)], {}, T0)
-    hepsi, _, yeni = toplayici.isle(hepsi, [g(saat=10)], {}, T0)
+    hepsi, _, olaylar, _ = toplayici.isle({}, [g(varis="=1+1", imo=9074729)], {}, T0)
+    hepsi, _, yeni, _ = toplayici.isle(hepsi, [g(saat=10)], {}, T0)
     lu = [{"rapor_tarihi": T0.date(), "liman": "Constanta", "gemi": "X", "imo": 9074729,
            "urun": "Misir", "tonaj": 25000.0, "islem": "Yukleme", "eta": "", "varis": "Samsun",
            "kaynak": "Acenta", "yer": "a"}]
@@ -62,10 +62,10 @@ def test_veri_kesilince_gemi_silinmez(tmp_path):
 
 
 def test_isle_yuk_disi_ve_uzaktaki_gemileri_almaz():
-    hepsi, _, _ = toplayici.isle({}, [g(1, tip=52), g(2, lat=43.5, lon=31.0), g(3, tip=None)], {}, T0)
+    hepsi, _, _, _ = toplayici.isle({}, [g(1, tip=52), g(2, lat=43.5, lon=31.0), g(3, tip=None)], {}, T0)
     assert set(hepsi) == {3}
     # Tip sonradan romorkor cikarsa bekleyenlerden duser.
-    hepsi, _, _ = toplayici.isle(hepsi, [g(3, saat=4, tip=52)], {}, T0)
+    hepsi, _, _, _ = toplayici.isle(hepsi, [g(3, saat=4, tip=52)], {}, T0)
     assert hepsi[3]["bekleme_baslangic"] is None
 
 

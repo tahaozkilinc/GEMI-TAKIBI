@@ -19,8 +19,14 @@ class SahteVeritabani:
     def gemileri_oku(self):
         return {}
 
-    def kaydet(self, gemiler, olaylar, calisma, panel):
-        SahteVeritabani.kayit = (gemiler, olaylar, calisma, panel)
+    def onceki_sinyaller(self, simdi):
+        return set()
+
+    def seferleri_oku(self, baslangic):
+        return {}
+
+    def kaydet(self, *kayit):
+        SahteVeritabani.kayit = kayit
 
 
 @pytest.fixture
@@ -44,8 +50,8 @@ def ortam(monkeypatch, tmp_path):
 def test_normal_calisma(ortam, tmp_path):
     ortam([GEMI])
     assert toplayici.main([]) == 0
-    gemiler, olaylar, calisma, panel = SahteVeritabani.kayit
-    assert len(gemiler) == len(olaylar) == 1
+    gemiler, olaylar, seferler, calisma, panel = SahteVeritabani.kayit
+    assert len(gemiler) == len(olaylar) == len(seferler) == 1
     assert calisma["liman_sinyalleri"]["Odesa"] == 0
     assert [g["gemi"] for g in panel["icerik"]["gemiler"]] == ["OCEAN STAR"]
     assert "GIZLI" not in str(panel)

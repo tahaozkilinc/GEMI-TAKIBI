@@ -6,6 +6,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+import gecmis
 import lineup
 from kurallar import turkiye_varisi
 from limanlar import BOLGELER, LIMANLAR
@@ -24,6 +25,12 @@ GEMI_BASLIK = ("Liman", "Gemi", "IMO", "Bekleme suresi (saat, en az)", "Draft (m
 GEMI_ALANLARI = ("liman", "gemi", "imo", "bekleme_saat", "draft", "varis", "urun", "tonaj",
                  "son_sinyal", "durum", "tip", "eta", "lu_liman", "lu_varis", "lu_islem",
                  "lu_tarih", "lu_kaynak", "mmsi")
+SEFER_BASLIK = ("Gemi", "IMO", "Tip", "Liman", "Nereden", "Limana yaklasma (TSI)",
+                "Demirde ilk (TSI)", "Demirde (saat, en az)", "Rihtimda ilk (TSI)",
+                "Rihtimda (saat, en az)", "Ayrilis (TSI)", "Ayrilis bilgisi",
+                "Bildirdigi varis (AIS)", "Sonra goruldugu liman", "Orada ilk (TSI)",
+                "Draft gelis", "Draft gidis", "Draft yorumu (tahmini)", "Urun", "Tonaj",
+                "Yuk bilgisinin kaynagi", "MMSI")
 
 OLAY_ADI = {"BEKLEME_BASLADI": "Bekleme basladi", "AYRILMA": "Ayrilma",
             "SINYAL_KAYBI": "Sinyal kaybi", "DRAFT_ARTISI": "Draft artisi",
@@ -38,6 +45,8 @@ ACIKLAMA = (
     "Varis, ETA ve draft gemi personelince elle girilir; eski veya hatali olabilir.",
     "Urun ve tonaj yalnizca lineup klasorundeki dosyalardan gelir. Eslesmeyen gemide bilinmiyor yazar.",
     "Draft artisi geminin yuklendigine isaret edebilir; urunu gostermez.",
+    "Gecmis: son 90 gunde limanda duran gemiler. Program 4 saatte bir baktigi icin zamanlar bu kadar kayabilir.",
+    "Bildirdigi varis gemi personelinin yazdigidir. Sonra goruldugu liman, programin gemiyi gercekten gordugu yerdir.",
     "Rapor sirket ici kullanim icindir. MyShipTracking sartlari verinin disariya verilmesini yasaklar.",
     "Demir sahalari yaklasik dairelerdir; seyir amacli kullanilamaz.",
 )
@@ -117,8 +126,10 @@ def hazirla(gemiler, sinyaller, gorulen, eslesen):
     return limanlar, satirlar
 
 
-def yaz(yol, limanlar, gemi_satirlari, olaylar, kalan, uyarilar, simdi, not_, ais_kaynagi):
-    """limanlar ve gemi_satirlari: hazirla() sonucu; kalan: eslesmeyen line-up satirlari."""
+def yaz(yol, limanlar, gemi_satirlari, olaylar, kalan, uyarilar, simdi, not_, ais_kaynagi,
+        seferler=()):
+    """limanlar ve gemi_satirlari: hazirla() sonucu; kalan: eslesmeyen line-up satirlari;
+    seferler: son 90 gunun liman ugrayislari."""
     kitap = Workbook()
     ozet = kitap.active
     ozet.title = "Ozet"
@@ -153,6 +164,23 @@ def yaz(yol, limanlar, gemi_satirlari, olaylar, kalan, uyarilar, simdi, not_, ai
         for hucre in sayfa["H"][1:]:
             hucre.number_format = "#,##0"
         _bicimle(sayfa)
+
+    b = lineup.BILINMIYOR
+    sayfa = kitap.create_sheet("Gecmis")
+    _yaz(sayfa, SEFER_BASLIK)
+    for s in sorted(seferler, key=lambda s: s["yaklasma"], reverse=True):
+        _yaz(sayfa, [s["ad"] or b, s["imo"] or b, _tip(s["tip"]), s["liman"], s["nereden"] or b,
+                     _tsi(s["yaklasma"]), _tsi(s["demir_baslangic"]),
+                     round(s["demir_saat"], 1) if s["demir_baslangic"] else None,
+                     _tsi(s["rihtim_baslangic"]),
+                     round(s["rihtim_saat"], 1) if s["rihtim_baslangic"] else None,
+                     _tsi(s["ayrilis"]),
+                     (s["ayrilis_nedeni"] or "hala limanda")
+                     + ("; daha once gelmis olabilir" if s["gelis_belirsiz"] else ""),
+                     s["varis_gidis"] or b, s["sonraki_liman"], _tsi(s["sonraki_zaman"]),
+                     s["draft_gelis"], s["draft_gidis"], gecmis.draft_yorumu(s),
+                     s["urun"] or b, s["tonaj"] or b, s["yuk_bilgi"], s["mmsi"]])
+    _bicimle(sayfa)
 
     sayfa = kitap.create_sheet("Olaylar")
     _yaz(sayfa, ("Zaman (TSI)", "Olay", "Liman", "Gemi", "MMSI", "Ayrinti"))

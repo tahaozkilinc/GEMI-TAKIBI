@@ -143,14 +143,14 @@ def test_500_kayit_siniri_bildirilir(sunucu):
 
 def test_ayrilan_gemi_toplu_sorguyla_yakalanir(sunucu):
     """1: acik denizde goruldu -> ayrilma. 2: yeni sinyali yok -> hala bekliyor."""
-    eski, _, _ = toplayici.isle({}, [mst.coz(kayit(i, dakika=240), SIMDI) for i in (1, 2)], {}, SIMDI)
+    eski, _, _, _ = toplayici.isle({}, [mst.coz(kayit(i, dakika=240), SIMDI) for i in (1, 2)], {}, SIMDI)
     sunucu["toplu"] = [kayit(1, lat=43.5, lng=31.0, speed=11, nav_status=0), kayit(2, dakika=240)]
     sunucu["alan"] = [kayit(3)]
     toplam, hata = mst.topla(sunucu["adres"], "GIZLI-ANAHTAR", False,
                              {m: g["son_sinyal"] for m, g in eski.items()})
     assert hata is None and set(toplam.gemiler) == {1, 3}
     gozlem = list(toplam.gemiler.values())
-    hepsi, _, olaylar = toplayici.isle(eski, gozlem, toplayici.sinyal_say(gozlem), SIMDI)
+    hepsi, _, olaylar, _ = toplayici.isle(eski, gozlem, toplayici.sinyal_say(gozlem), SIMDI)
     assert [(o["mmsi"], o["tur"]) for o in olaylar if o["tur"] == "AYRILMA"] == [(1, "AYRILMA")]
     assert hepsi[2]["bekleme_baslangic"] and not hepsi[2]["sinyal_kaybi"]
 

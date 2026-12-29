@@ -1,13 +1,20 @@
 """Supabase REST (PostgREST) erisimi."""
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 
+import gecmis
 from kurallar import ALANLAR
 
 SAYFA = 1000
 ZAMANLAR = ("son_sinyal", "bekleme_baslangic")
+ONCEKI_CALISMA = timedelta(hours=9)   # daha eskiyse arada gelen gemi gorulmemis olabilir
+
+
+def _zamanla(kayit, alanlar):
+    for a in alanlar:
+        kayit[a] = datetime.fromisoformat(kayit[a]) if kayit[a] else None
 
 
 class Veritabani:
@@ -24,19 +31,42 @@ class Veritabani:
             raise RuntimeError(f"Supabase {tablo}: HTTP {c.status_code} {c.text[:300]}")
         return c
 
-    def gemileri_oku(self):
-        gemiler, bas = {}, 0
+    def _oku(self, tablo, **parametreler):
+        satirlar, bas = [], 0
         while True:
-            satirlar = self._istek("GET", "gt_gemiler", params={
-                "select": ",".join(ALANLAR), "order": "mmsi",
-                "limit": SAYFA, "offset": bas}).json()
-            for s in satirlar:
-                for a in ZAMANLAR:
-                    s[a] = datetime.fromisoformat(s[a]) if s[a] else None
-                gemiler[s["mmsi"]] = s
-            if not satirlar:
-                return gemiler
-            bas += len(satirlar)
+            sayfa = self._istek("GET", tablo, params={
+                **parametreler, "limit": SAYFA, "offset": bas}).json()
+            if not sayfa:
+                return satirlar
+            satirlar += sayfa
+            bas += len(sayfa)
+
+    def gemileri_oku(self):
+        gemiler = {}
+        for s in self._oku("gt_gemiler", select=",".join(ALANLAR), order="mmsi"):
+            _zamanla(s, ZAMANLAR)
+            if s["sefer"]:
+                _zamanla(s["sefer"], gecmis.ZAMANLAR)
+            gemiler[s["mmsi"]] = s
+        return gemiler
+
+    def onceki_sinyaller(self, simdi):
+        """Kisa sure once yapilan son calismada veri gelen limanlar."""
+        c = self._istek("GET", "gt_calismalar", params={
+            "select": "zaman,liman_sinyalleri", "order": "zaman.desc", "limit": 1}).json()
+        if not c or simdi - datetime.fromisoformat(c[0]["zaman"]) > ONCEKI_CALISMA:
+            return set()
+        return {ad for ad, n in c[0]["liman_sinyalleri"].items() if n}
+
+    def seferleri_oku(self, baslangic):
+        """O gunden beri limanda gorulen seferler: {(mmsi, liman, yaklasma): satir}."""
+        sonuc = {}
+        for s in self._oku("gt_seferler", select=",".join(gecmis.ALANLAR),
+                           order="mmsi,liman,yaklasma",
+                           son_gorulme=f"gte.{baslangic.isoformat()}"):
+            _zamanla(s, gecmis.ZAMANLAR)
+            sonuc[s["mmsi"], s["liman"], s["yaklasma"]] = s
+        return sonuc
 
     def _yaz(self, tablo, satirlar, cakisma, cozum):
         for i in range(0, len(satirlar), 500):
@@ -45,9 +75,10 @@ class Veritabani:
                                  "Content-Type": "application/json"},
                         data=json.dumps(satirlar[i:i + 500], default=lambda z: z.isoformat()))
 
-    def kaydet(self, gemiler, olaylar, calisma, panel):
-        # Once olaylar: yarida kalirsa sonraki calisma ayni olaylari yeniden uretir.
+    def kaydet(self, gemiler, olaylar, seferler, calisma, panel):
+        # Gemi durumu en son: yarida kalirsa sonraki calisma ayni satirlari yeniden uretir.
         self._yaz("gt_olaylar", olaylar, "mmsi,tur,zaman", "ignore-duplicates")
+        self._yaz("gt_seferler", seferler, "mmsi,liman,yaklasma", "merge-duplicates")
         self._yaz("gt_gemiler", gemiler, "mmsi", "merge-duplicates")
         self._yaz("gt_calismalar", [calisma], "zaman", "merge-duplicates")
         self._yaz("gt_panel", [panel], "id", "merge-duplicates")
