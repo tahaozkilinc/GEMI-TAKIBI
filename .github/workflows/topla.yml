@@ -25,6 +25,13 @@ jobs:
     # Ayda en fazla 186 zamanli calisma x 10 dakika = 1860 dakika (sinir 2000).
     timeout-minutes: 10
     steps:
+      # AIS verisi yalnizca sirket ici kullanilabilir; herkese acik depoda
+      # loglari ve raporlari herkes gorebilir.
+      - name: Depo ozel mi
+        if: github.event.repository.visibility == 'public'
+        run: |
+          echo "::error::Depo herkese acik. Once depoyu ozel yapin (KURULUM.txt, Adim 1)."
+          exit 1
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
@@ -34,19 +41,19 @@ jobs:
       - name: Baglanti testi
         if: inputs.mod == 'test'
         env:
-          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'wss://ais.openwaters.io/v0/stream' }}
+          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'https://api.myshiptracking.com' }}
           AIS_ANAHTARI: ${{ secrets.AIS_ANAHTARI }}
         run: python toplayici.py --test
       - name: Topla ve raporla
         if: inputs.mod != 'test'
         env:
-          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'wss://ais.openwaters.io/v0/stream' }}
+          AIS_ADRESI: ${{ vars.AIS_ADRESI || 'https://api.myshiptracking.com' }}
           AIS_ANAHTARI: ${{ secrets.AIS_ANAHTARI }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANAHTARI: ${{ secrets.SUPABASE_ANAHTARI }}
         run: python toplayici.py
       - name: Excel raporunu yukle
-        if: always() && inputs.mod != 'test'
+        if: always() && inputs.mod != 'test' && github.event.repository.visibility != 'public'
         uses: actions/upload-artifact@v7
         with:
           name: gemi-raporu

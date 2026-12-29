@@ -33,7 +33,7 @@ ACIKLAMA = (
     "Varis, ETA ve draft gemi personelince elle girilir; eski veya hatali olabilir.",
     "Urun ve tonaj yalnizca lineup klasorundeki dosyalardan gelir. Eslesmeyen gemide bilinmiyor yazar.",
     "Draft artisi geminin yuklendigine isaret edebilir; urunu gostermez.",
-    "Raporu sirket disina vermeden once AIS saglayicisinin kaynak gosterme ve paylasim sartlarina bakin.",
+    "Rapor sirket ici kullanim icindir. MyShipTracking sartlari verinin disariya verilmesini yasaklar.",
     "Demir sahalari yaklasik dairelerdir; seyir amacli kullanilamaz.",
 )
 

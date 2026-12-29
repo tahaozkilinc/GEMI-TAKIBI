@@ -19,6 +19,8 @@ BOLGELER = ("Rusya", "Ukrayna", "Romanya", "Bulgaristan", "Turkiye")
 # Bir limandan bu mesafede hic AIS mesaji yoksa o liman icin "veri yok" denir.
 VERI_YARICAPI_KM = 30
 
+CIKIS_PAYI_KM = 2.0        # daire kenarindaki salinim icin pay
+
 
 @dataclass(frozen=True)
 class Liman:
@@ -129,3 +131,14 @@ def yakin_limanlar(lat, lon):
     return [l.ad for l in LIMANLAR
             if any(mesafe_km(lat, lon, e, b) <= VERI_YARICAPI_KM
                    for e, b, _ in l.rihtim + l.demir)]
+
+
+def kutu(liman, pay_km):
+    """Limanin tum dairelerini kapsayan (guney, bati, kuzey, dogu) kutusu."""
+    kenarlar = []
+    for enlem, boylam, yaricap in liman.rihtim + liman.demir:
+        dy = (yaricap + pay_km) / 111.2
+        dx = dy / cos(radians(enlem))
+        kenarlar.append((enlem - dy, boylam - dx, enlem + dy, boylam + dx))
+    guney, bati, kuzey, dogu = zip(*kenarlar)
+    return min(guney), min(bati), max(kuzey), max(dogu)

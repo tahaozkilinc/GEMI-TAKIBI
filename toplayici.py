@@ -4,7 +4,8 @@
   python toplayici.py --test   yalnizca dinle ve liman basina gemi sayisini yaz
 
 Ortam degiskenleri: AIS_ANAHTARI, AIS_ADRESI; normal modda ayrica
-SUPABASE_URL ve SUPABASE_ANAHTARI.
+SUPABASE_URL ve SUPABASE_ANAHTARI. AIS_ADRESI https:// ile basliyorsa
+MyShipTracking, wss:// ile basliyorsa AISStream bicimli kaynak kullanilir.
 """
 import argparse
 import asyncio
@@ -18,6 +19,7 @@ from urllib.parse import urlsplit
 
 import ais
 import lineup
+import mst
 import rapor
 from kurallar import DURAN_HIZ, bekliyor_mu, guncelle, sinyal_kontrol
 from limanlar import BOLGELER, LIMANLAR, bul, yakin_limanlar
@@ -106,7 +108,7 @@ def main(argv=None):
     logging.getLogger("websockets").setLevel(logging.WARNING)
     p = argparse.ArgumentParser(description="Karadeniz bekleyen gemi izleme")
     p.add_argument("--test", action="store_true", help="veritabanina yazmadan baglanti testi")
-    p.add_argument("--sure", type=int, default=360, help="dinleme suresi (saniye)")
+    p.add_argument("--sure", type=int, default=360, help="websocket kaynaginda dinleme suresi (saniye)")
     a = p.parse_args(argv)
 
     adres, anahtar = _ortam("AIS_ADRESI", "AIS_ANAHTARI")
@@ -117,8 +119,14 @@ def main(argv=None):
         eski = vt.gemileri_oku()
         log.info("Veritabaninda kayitli gemi: %d", len(eski))
 
-    log.info("AIS dinleniyor: %d saniye", a.sure)
-    toplam, hata = asyncio.run(ais.topla(adres, anahtar, a.sure))
+    if adres.startswith("http"):
+        log.info("MyShipTracking sorgulaniyor")
+        bekleyenler = {m: g["son_sinyal"] for m, g in (eski or {}).items()
+                       if g["bekleme_baslangic"]}
+        toplam, hata = mst.topla(adres, anahtar, a.test, bekleyenler)
+    else:
+        log.info("AIS dinleniyor: %d saniye", a.sure)
+        toplam, hata = asyncio.run(ais.topla(adres, anahtar, a.sure))
     gozlemler, simdi = list(toplam.gemiler.values()), datetime.now(timezone.utc)
     log.info("Alinan mesaj: %d, farkli gemi: %d", toplam.mesaj, len(gozlemler))
 

@@ -6,11 +6,10 @@ Gemi durumu bir sozluktur (alanlar: ALANLAR). Olay turleri:
 import re
 from datetime import timedelta
 
-from limanlar import bul, mesafe_km
+from limanlar import CIKIS_PAYI_KM, bul, mesafe_km
 
 DURAN_HIZ = 1.0            # knot; bu hizda veya altinda duran sayilir
 AYRILMA_HIZI = 3.0         # knot; demirde salinan gemi ayrildi sayilmasin diye yuksek
-CIKIS_PAYI_KM = 2.0        # daire kenarindaki salinim icin pay
 SINYAL_KAYBI = timedelta(hours=12)
 KAYIT_KAPATMA = timedelta(days=7)
 KOPUKLUK = timedelta(hours=72)

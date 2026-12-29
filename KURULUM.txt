@@ -6,40 +6,32 @@ Bu rehber yazilim bilgisi gerektirmez. Adimlari sirayla uygulayin.
 
 ONCE BUNU OKUYUN: AIS VERI KAYNAGI
 ----------------------------------
-Gemilerin konumu AIS yayinindan gelir. Bu proje ilk basta AISStream.io icin
-dusunulmustu. AISStream 31 Aralik 2026'da kapaniyor, yeni anahtar da vermiyor.
+Gemilerin konumu AIS yayinindan gelir. Program MyShipTracking (ucretli, once
+ucretsiz deneme) ile calisacak sekilde ayarlidir.
 
-Yerine Open Waters (openwaters.io) denendi. 29 Aralik 2026 olcumu:
+MyShipTracking yalnizca kiyidaki antenlerin duydugunu verir. Novorossiysk,
+Kavkaz, Odesa, Izmail ve Kostence'yi gorup gormedigi HENUZ BILINMIYOR.
+Adim 7'deki baglanti testi bunu gosterir. Testi gormeden odeme yapmayin.
 
-  Sinyal gorulen limanlar : Varna, Burgas, Mersin, Iskenderun (tek gemi)
-  Sinyal GORULMEYEN       : Novorossiysk, Taman, Kavkaz, Rostov-Azov, Odesa,
-                            Chornomorsk, Pivdennyi, Izmail, Reni, Kostence,
-                            Sulina, Samsun, Tekirdag, Bandirma
+  Deneme : ucretsiz, 2000 kredi, 10 gun, kisi basina bir kez
+  Ucret  : KDV haric ayda 90 EUR (50.000 kredi), 185 EUR (200.000 kredi),
+           350 EUR (sinirsiz)  [29 Aralik 2026 fiyatlari]
+  Sart   : veri yalnizca sirket icinde kullanilabilir; satilamaz, disariya
+           verilemez, herkese acik yayinlanamaz
 
-Gorulen sinyallerin cogu AISHub kaynakliydi. Open Waters bu kaynagi
-1 Ocak 2027'de kaybedecegini duyurdu; kapsama daha da azalabilir.
+Neden baskasi degil: AISStream 31 Aralik 2026'da kapaniyor. Open Waters'ta
+29 Aralik 2026'da 18 limanin 14'unden (Rusya, Ukrayna ve Romanya'nin
+tamami, Samsun, Tekirdag, Bandirma) hic sinyal gelmedi.
 
-Sonuc: Rusya, Ukrayna ve Romanya icin ucretsiz ve calisan bir kaynak su an
-yok. Bu limanlar icin buyuk ihtimalle ucretli bir AIS saglayicisi gerekecek.
-Odeme yapmadan once saglayicidan DENEME hesabi isteyin ve sunu sorun:
-
-  1. Novorossiysk, Kavkaz, Odesa, Izmail ve Kostence demir sahalarinda su an
-     kac gemi goruyorsunuz? (Sayi veya ekran goruntusu isteyin.)
-  2. Belirli bir alan icindeki tum gemileri veren API var mi?
-  3. Varis, draft, IMO ve ETA bilgisi geliyor mu?
-  4. Sirket ici ticari kullanima izin var mi, aylik ucreti nedir?
-
-Program AISStream mesaj bicimini konusan adreslerle calisir. Saglayici farkli
-bir bicim kullaniyorsa ais.py dosyasina kucuk bir ekleme gerekir.
-
-Kaynak secilene kadar 1, 5 ve 6. adimlari yapabilirsiniz. Otomatik calisma
-siz acana kadar kapalidir (8. adim).
+Novorossiysk uyarisi: bolgede GPS karistirmasi yaygindir. Kaynak iyi olsa
+bile gemiler yanlis yerde veya hic gorunmeyebilir.
 
 
 ADIM 1 - DEPOYU OZEL YAPIN
 --------------------------
 Depo herkese acikken lineup klasorune koydugunuz dosyalari herkes gorur;
-Excel raporlarini da GitHub hesabi olan herkes indirebilir.
+Excel raporlarini da GitHub hesabi olan herkes indirebilir. MyShipTracking
+sartlari da bunu yasaklar. Bu yuzden program herkese acik depoda CALISMAZ.
 
   1. GitHub'da depo sayfasini acin.
   2. Ustteki Settings sekmesine tiklayin.
@@ -48,6 +40,7 @@ Excel raporlarini da GitHub hesabi olan herkes indirebilir.
 
 Ozel depoda ucretsiz hesapla ayda 2000 dakika calisma hakki vardir.
 Bu program 4 saatte bir, en fazla 10 dakika calisir: ayda en cok 1860 dakika.
+MyShipTracking ile bir calismanin 1-2 dakika surmesi beklenir.
 Ayni hesaptaki diger ozel depolar da bu 2000 dakikayi paylasir. Baska
 projeleriniz de Actions kullaniyorsa araligi uzatin: .github/workflows/topla.yml
 dosyasinda "17 */4 * * *" yerine "17 */6 * * *" yazin (6 saatte bir).
@@ -63,15 +56,11 @@ Actions menusu ve otomatik calisma ancak bundan sonra gorunur.
 
 ADIM 3 - AIS ANAHTARINI ALIN
 ----------------------------
-Open Waters icin:
-  1. openwaters.io adresinde hesap acin.
-  2. Hesap sayfasindan bir token olusturun ve kopyalayin.
+Deneme suresi 10 gundur. Bu adimi, Adim 1 ve 2 bittikten sonra yapin.
 
-Kullanim sarti: ucretsiz hesap yalnizca kisisel kullanim icindir. Open Waters
-sirket ici araclari da ticari sayiyor. Is icin kullanacaksaniz Region plani
-gerekir (Aralik 2026 fiyati ayda 24 dolar, 30 gun deneme, kart istenir ve
-iptal edilmezse deneme sonunda ucret alinir). Ucretli plan kapsamayi
-ARTIRMAZ; yukaridaki tabloyu gormeden abone olmayin.
+  1. www.myshiptracking.com adresinde ucretsiz hesap acin.
+  2. Hesap sayfanizda API anahtari (API Key) olusturun ve kopyalayin.
+     "Secret Key" gerekmez; onu hicbir yere yazmayin.
 
 
 ADIM 4 - SUPABASE TABLOLARINI OLUSTURUN
@@ -98,14 +87,17 @@ ADIM 5 - ANAHTARLARI GITHUB'A GIRIN
   2. Secrets sekmesinde "New repository secret" ile su uc kaydi ekleyin.
      Adlari aynen, buyuk harfle yazin:
 
-       AIS_ANAHTARI        AIS saglayicisinin anahtari
+       AIS_ANAHTARI        MyShipTracking API Key
        SUPABASE_URL        Project URL
        SUPABASE_ANAHTARI   Secret key
 
+Baglanti testi icin yalnizca AIS_ANAHTARI yeterlidir.
+
 Kaydettikten sonra degeri siz de goremezsiniz; bu normaldir.
 
-Open Waters disinda bir adres kullanacaksaniz ayni sayfada Variables
-sekmesine AIS_ADRESI adiyla wss:// ile baslayan adresi ekleyin.
+Baska bir kaynaga gecerseniz ayni sayfada Variables sekmesine AIS_ADRESI
+adiyla adresini ekleyin. wss:// ile baslayan adresler AISStream mesaj
+biciminde konusmalidir. Bos birakirsaniz MyShipTracking kullanilir.
 
 
 ADIM 6 - LINE-UP DOSYASI EKLEYIN
@@ -140,25 +132,34 @@ Bu test veritabanina hicbir sey yazmaz.
 
   1. Actions sekmesini acin, soldan "Gemi takibi" secin.
   2. "Run workflow" dugmesine basin, mod olarak "test" secili kalsin.
-  3. Yaklasik 7 dakika sonra calismaya, sonra "calistir" isine, sonra
+  3. Bir iki dakika sonra calismaya, sonra "calistir" isine, sonra
      "Baglanti testi" satirina tiklayin.
 
+Test, gordugu gemi basina 1 kredi harcar. Ilk satirlarda harcanan ve kalan
+krediyi, ayrica normal kullanimin aylik kredi tahminini gorursunuz:
+
+  50.000'in altindaysa   90 EUR'luk plan yeter
+  200.000'in altindaysa  185 EUR'luk plan yeter
+  daha fazlaysa          350 EUR'luk plan gerekir, ya da araligi uzatin
+
 Tablodaki sutunlar:
-  Gemi        liman cevresinde (30 km) sinyali alinan her tur gemi
+  Gemi        liman cevresinde sinyali alinan her tur gemi
   Yuk/tanker  bunlardan kuru yuk gemisi veya tanker oldugu bilinenler
   Bekleyen    demir sahasinda durdugu gorulenler
   veri yok    hic sinyal gelmedi. "Gemi yok" demek DEGILDIR.
 
-Tablonun altinda, tanimli sahalarin disinda demirli gorulen gemi kumeleri
-listelenir. Bir liman onunde kalabalik bir kume varsa limanlar.py icindeki
-demir sahasi dairesi oraya gore duzeltilmelidir.
+Karar: Sizin icin onemli limanlarda "veri yok" cikiyorsa testi gunun baska
+saatinde bir kez daha yapin. Yine ayniysa bu kaynaga odeme yapmayin.
 
-Onemli limanlarda "veri yok" cikiyorsa kaynak ise yaramiyor demektir;
-otomatik calismayi acmadan once saglayiciyi degistirin.
+Test yalnizca limanlarin yakinini sorar. Bir limanda sinyal var ama bekleyen
+hep 0 ise demir sahasi dairesi yanlis yerde olabilir (limanlar.py).
 
 
 ADIM 8 - NORMAL CALISTIRMA VE OTOMATIK CALISMA
 ----------------------------------------------
+Normal calisma gemi basina 3 kredi harcar. 2000 kredilik deneme buna birkac
+kez yeter; otomatik calismayi ucretli plana gecmeden ACMAYIN.
+
   1. Ayni yerden "Run workflow" deyip bu kez "normal" secin.
   2. Basarili olursa otomatik calismayi acin: Settings > Secrets and
      variables > Actions > Variables > New repository variable
@@ -188,8 +189,14 @@ Calisma kirmizi carpi ile bittiyse uzerine tiklayip son satirlari okuyun.
 
   "Eksik ayar: ..."
       Adi yazan kayit GitHub Secrets'ta yok veya adi yanlis (Adim 5).
-  "Saglayici aboneligi reddetti"
-      AIS anahtari gecersiz, suresi dolmus veya plan bu alana izin vermiyor.
+  "Depo herkese acik"
+      Adim 1'i yapin.
+  "MyShipTracking istegi reddetti: anahtar gecersiz"
+      AIS_ANAHTARI yanlis kopyalanmis veya 10 gunluk deneme bitmis.
+  "MyShipTracking istegi reddetti: kredi bitti"
+      Aylik kredi dolmus. Plan buyutun veya calisma araligini uzatin.
+  "500 kayit siniri doldu"
+      O bolgede sorgu sinirindan fazla gemi var, bazilari raporda eksiktir.
   "Baglanti hatasi"
       Saglayici gecici olarak kapali olabilir. Tekrarlarsa sitesine bakin.
   "AIS verisi eksik veya yok"
@@ -209,10 +216,11 @@ Denendi:
   - Kurallar, line-up okuma ve eslestirme, rapor: otomatik testler.
   - tablolar.sql ve kayit: gecici bir PostgreSQL ve Supabase'in kullandigi
     arayuzle (PostgREST), 2500 yapay gemiyle.
-  - AIS dinleme: yapay sunucuyla.
-  - Open Waters kapsamasi: anonim sorguyla gercek veri.
+  - MyShipTracking baglantisi: resmi dokumandaki bicimi taklit eden yapay
+    sunucuyla. Gercek adrese yalnizca anahtarsiz istek atildi; hata yaniti
+    dokumandaki bicimdeydi.
 Denenmedi:
-  - Gercek AIS anahtariyla canli dinleme.
+  - Gercek MyShipTracking anahtariyla sorgu ve Karadeniz kapsamasi.
   - Sizin Supabase projenize kayit.
   - "Gemi takibi" calismasinin GitHub uzerinde calistirilmasi.
 Kismen denendi:
